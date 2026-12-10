@@ -1,69 +1,70 @@
 # Polar map engine -------------------------------------------------------------
 #
 # The directional analysis maps (`polarMap()`, `annulusMap()`, etc.) all follow
-# the same steps, which are implemented here in three stages:
+# the same five steps, each of which is a function below:
 #
-# 1. `polar_map_init()` - check inputs and resolve shared settings.
-# 2. `polar_map_prep()` - condition, tidy and split the data.
-# 3. `polar_map_draw()` - draw the markers, the map, and the legend.
+# 1. `polar_map_options()` - check the options shared by every polar map.
+# 2. `polar_map_prep()`    - tidy the data and split it into one group per
+#                            marker.
+# 3. `polar_map_markers()` - draw an openair plot for every marker.
+# 4. `polar_map_place()`   - put the markers on a leaflet or ggplot2 map.
+# 5. `polar_map_legend()`  - add a legend shared by all of the markers.
 #
-# Anything specific to one function (e.g., working out "fixed" scales) happens
-# in that function between these stages.
+# Anything specific to one function (e.g., working out "fixed" scales so that
+# every marker uses the same colours) happens in that function, between these
+# steps.
 
-#' Arguments shared by all polar `*Map()` functions
+#' Step 1: Check the options shared by all polar `*Map()` functions
 #'
-#' `polar_map_init()` reads these from the calling function, so they don't
-#' have to be passed through by hand. Every polar `*Map()` function must have
-#' all of them as arguments - see `test-polar-engine.R`.
-#' @noRd
-polar_map_args <- c(
-  "latitude",
-  "longitude",
-  "crs",
-  "type",
-  "popup",
-  "label",
-  "provider",
-  "cols",
-  "alpha",
-  "theme",
-  "key.position",
-  "legend",
-  "legend.position",
-  "legend.title",
-  "legend.title.autotext",
-  "control.collapsed",
-  "control.position",
-  "control.autotext",
-  "d.icon",
-  "d.fig",
-  "static",
-  "static.nrow",
-  "api_key",
-  "progress",
-  # removed, but kept so `polar_map_init()` can tell users to use `type`
-  "control"
-)
-
-#' Start a polar map
+#' Every polar `*Map()` function passes its shared arguments (everything other
+#' than its data and openair-specific options) through here, so they're
+#' checked in one place and can be passed on to the later steps as one object.
 #'
-#' Collects the shared arguments (see `polar_map_args`) from the calling
-#' function, checks them, and works out the latitude/longitude columns.
 #' @param data The data, used to guess the latitude/longitude columns.
-#' @param ... The `...` of the calling function.
-#' @param env The calling function's environment.
-#' @returns A list of settings, used by `polar_map_prep()` and
-#'   `polar_map_draw()`.
+#' @param ... The `...` of the calling function, which are passed on to the
+#'   openair function.
+#' @returns A list of the options, with:
+#'   - `latitude`/`longitude` filled in, if they were guessed from `data`.
+#'   - `provider` and `legend.position` checked and filled in.
+#'   - `dots`, the calling function's `...`.
 #' @noRd
-polar_map_init <- function(data, ..., env = rlang::caller_env()) {
-  map <- rlang::env_get_list(env, polar_map_args)
-  map$dots <- rlang::list2(...)
+polar_map_options <- function(
+  data,
+  latitude,
+  longitude,
+  crs,
+  type,
+  popup,
+  label,
+  provider,
+  cols,
+  alpha,
+  theme,
+  key.position,
+  legend,
+  legend.position,
+  legend.title,
+  legend.title.autotext,
+  control.collapsed,
+  control.position,
+  control.autotext,
+  d.icon,
+  d.fig,
+  static,
+  static.nrow,
+  api_key,
+  progress,
+  control = NULL,
+  ...,
+  call = rlang::caller_env()
+) {
+  dots <- rlang::list2(...)
 
-  # catch arguments replaced by `type` (`facet` would otherwise be silently
-  # passed on via `...`)
+  # `control` and `facet` have been replaced by `type` (and `facet` would
+  # otherwise be silently passed on to openair via `...`)
   removed <- c(
-    if (!is.null(map$control)) "control",
-    intersect("facet", names(map$dots))
+    if (!is.null(control)) "control",
+    intersect("facet", names(dots))
   )
   if (length(removed) > 0) {
     cli::cli_abort(
@@ -71,120 +72,144 @@ polar_map_init <- function(data, ..., env = rlang::caller_env()) {
         "x" = "{.arg {removed}} {?has/have} been removed.",
         "i" = "Please use {.arg type} instead."
       ),
-      call = env
+      call = call
     )
   }
 
-  if (map$static) {
+  if (static) {
     check_installed_static()
   }
 
-  # check basemap providers are valid
-  map$provider <- check_providers(map$provider, map$static)
-  map$legend.position <- check_legendposition(map$legend.position, map$static)
+  provider <- check_providers(provider, static)
+  legend.position <- check_legendposition(legend.position, static)
+  latlon <- assume_latlon(data, latitude = latitude, longitude = longitude)
 
-  # assume lat/lon
-  latlon <- assume_latlon(
-    data = data,
-    latitude = map$latitude,
-    longitude = map$longitude
+  list(
+    latitude = latlon$latitude,
+    longitude = latlon$longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    dots = dots
   )
-  map$latitude <- latlon$latitude
-  map$longitude <- latlon$longitude
-
-  map
 }
 
-#' Prepare data for a polar map
+#' Step 2: Prepare data for a polar map
 #'
-#' Conditions the data by `type`, builds popups, selects/tidies the columns
+#' Splits the data by `type`, builds any popups/labels, keeps only the columns
 #' needed for plotting, and works out which column splits the markers into
-#' layers/panels (`split_col`).
+#' layers (dynamic maps) or panels (static maps).
+#'
+#' @param opts The output of `polar_map_options()`.
+#' @param pollutant The pollutant(s) to plot.
 #' @param vars Other columns needed by the openair function (e.g., `"wd"`).
 #' @param after Optionally, a second data frame for two-table plots (i.e.,
 #'   `diffMap()`). Popups/labels only come from `data`.
 #' @param pairwise Is a pairwise statistic being used in `polarMap()`? If so,
 #'   the pollutants aren't pivoted, so they make a single marker.
-#' @returns `map`, with `data`, `after`, `split_col`, `pollutant` and `dropcol`
-#'   added.
+#' @returns A list containing:
+#'   - `data` (and `after`): the prepared data, with pollutants pivoted into
+#'     `pollutant_name` and `conc` columns (unless `pairwise`).
+#'   - `split_col`: the column which splits markers into layers/panels.
+#'   - `popup`/`label`: the columns containing popups/labels, which may be
+#'     new columns built here.
+#'   - `pollutant`: the pollutants to facet static maps by.
+#'   - `dropcol`: the column(s) whose missing values should be dropped.
 #' @noRd
 polar_map_prep <- function(
-  map,
+  opts,
   data,
   pollutant,
   vars,
   after = NULL,
   pairwise = FALSE
 ) {
-  type <- map$type
+  type <- opts$type
+  latitude <- opts$latitude
+  longitude <- opts$longitude
+  popup <- opts$popup
+  label <- opts$label
 
   cut <- function(x) {
     rlang::exec(
       openair::cutData,
       x = x,
       type = type %||% "default",
-      !!!map$dots
+      !!!opts$dots
     )
   }
 
-  # cut data
   data <- cut(data)
 
-  # deal with popups & labels - numeric columns (e.g., pollutants, which are
-  # reshaped by `prepMapData()`) have many values per marker, so any shown in a
-  # popup/label are averaged at each marker
+  # numeric columns (e.g., pollutants) have many values per marker, so any
+  # shown in a popup/label are averaged at each marker
   is_numeric <- function(x) purrr::map_lgl(x, \(col) is.numeric(data[[col]]))
 
-  if (length(map$popup) > 1 || any(is_numeric(map$popup))) {
-    popup <- label_mean_popups(map$popup, data, map$latitude, map$longitude)
-    data <-
-      quick_popup(
-        data = data,
-        popup = popup,
-        latitude = map$latitude,
-        longitude = map$longitude,
-        control = type
-      )
-    map$popup <- ".popup"
+  if (length(popup) > 1 || any(is_numeric(popup))) {
+    data <- quick_popup(
+      data = data,
+      popup = label_mean_popups(popup, data, latitude, longitude),
+      latitude = latitude,
+      longitude = longitude,
+      control = type
+    )
+    popup <- ".popup"
   }
 
-  if (any(is_numeric(map$label))) {
+  if (any(is_numeric(label))) {
     data <- dplyr::mutate(
       data,
-      .label = signif(mean(.data[[map$label]], na.rm = TRUE), 3),
-      .by = dplyr::all_of(c(map$latitude, map$longitude, type %||% "default"))
+      .label = signif(mean(.data[[label]], na.rm = TRUE), 3),
+      .by = dplyr::all_of(c(latitude, longitude, type %||% "default"))
     )
-    map$label <- ".label"
+    label <- ".label"
   }
 
-  # prep data
-  data <-
-    prepMapData(
-      data = data,
+  data <- prepMapData(
+    data = data,
+    pollutant = pollutant,
+    control = type,
+    vars,
+    latitude,
+    longitude,
+    popup,
+    label,
+    .to_narrow = !pairwise,
+    .pairwise = pairwise
+  )
+
+  if (!is.null(after)) {
+    after <- prepMapData(
+      data = cut(after),
       pollutant = pollutant,
       control = type,
       vars,
-      map$latitude,
-      map$longitude,
-      map$popup,
-      map$label,
-      .to_narrow = !pairwise,
-      .pairwise = pairwise
+      latitude,
+      longitude
     )
-
-  if (!is.null(after)) {
-    after <-
-      prepMapData(
-        data = cut(after),
-        pollutant = pollutant,
-        control = type,
-        vars,
-        map$latitude,
-        map$longitude
-      )
   }
 
-  # identify splitting column (defaulting to pollutant)
+  # markers are split into layers/panels by pollutant, unless there's only one
+  # pollutant and a `type` has been given
   if (length(pollutant) > 1 && !pairwise) {
     split_col <- "pollutant_name"
   } else if (!is.null(type)) {
@@ -200,132 +225,138 @@ polar_map_prep <- function(
     split_col <- "pollutant_name"
   }
 
-  map$data <- data
-  map$after <- after
-  map$split_col <- split_col
-  # pairwise statistics use two pollutants but only make one marker, so
-  # shouldn't be faceted by pollutant
-  map$pollutant <- if (pairwise) NULL else pollutant
-  map$dropcol <- if (pairwise) pollutant else "conc"
-
-  map
+  list(
+    data = data,
+    after = after,
+    split_col = split_col,
+    popup = popup,
+    label = label,
+    # pairwise statistics use two pollutants but only make one marker, so
+    # shouldn't be faceted by pollutant
+    pollutant = if (pairwise) NULL else pollutant,
+    dropcol = if (pairwise) pollutant else "conc"
+  )
 }
 
 #' Complete the arguments for an openair function
 #'
 #' Adds the arguments shared by all polar `*Map()` functions (`plot`, `cols`,
 #' etc.) and the user's `...` to those specific to one function.
+#' @param opts The output of `polar_map_options()`.
+#' @param fun_args Arguments specific to one openair function.
 #' @noRd
-polar_fun_args <- function(map, fun_args) {
-  dots <- map$dots
+polar_fun_args <- function(opts, fun_args) {
+  dots <- opts$dots
   dots$annotate <- dots$annotate %||% FALSE
   c(
     fun_args,
     list(
       plot = FALSE,
-      cols = map$cols,
-      theme = map$theme,
-      key.position = map$key.position
+      cols = opts$cols,
+      theme = opts$theme,
+      key.position = opts$key.position
     ),
     dots
   )
 }
 
-#' Draw a polar map
+#' Step 3: Draw an openair plot for every marker
 #'
-#' Plots each marker with `fun`, places them on a dynamic or static map, and
-#' adds a shared legend (if requested and possible).
+#' @param opts The output of `polar_map_options()`.
+#' @param prepped The output of `polar_map_prep()`.
 #' @param fun The openair function (e.g., `openair::polarPlot`).
-#' @param fun_args Arguments specific to `fun`, completed by
+#' @param fun_args Arguments specific to `fun`, which are completed by
 #'   `polar_fun_args()`.
-#' @param legend_spec A function of the plotted markers which returns a legend
-#'   specification for `add_polar_legend()` - e.g., using
-#'   `legend_from_markers()`. `NULL` for no legend.
-#' @param legend_str The default legend title.
+#' @returns A data frame with one row per marker, with the image of each
+#'   marker saved at `url` and the data openair used to draw it in `plot`.
 #' @noRd
-polar_map_draw <- function(
-  map,
-  fun,
-  fun_args,
-  legend_spec = NULL,
-  legend_str = NULL
-) {
-  fun_args <- polar_fun_args(map, fun_args)
+polar_map_markers <- function(opts, prepped, fun, fun_args) {
+  create_polar_markers(
+    fun = fun,
+    fun_args = polar_fun_args(opts, fun_args),
+    data = prepped$data,
+    after = prepped$after,
+    latitude = opts$latitude,
+    longitude = opts$longitude,
+    split_col = prepped$split_col,
+    d.fig = opts$d.fig,
+    popup = prepped$popup,
+    label = prepped$label,
+    dropcol = prepped$dropcol,
+    progress = opts$progress
+  )
+}
 
-  # plot and save markers
-  plots_df <-
-    create_polar_markers(
-      fun = fun,
-      fun_args = fun_args,
-      data = map$data,
-      after = map$after,
-      latitude = map$latitude,
-      longitude = map$longitude,
-      split_col = map$split_col,
-      d.fig = map$d.fig,
-      popup = map$popup,
-      label = map$label,
-      dropcol = map$dropcol,
-      progress = map$progress
+#' Step 4: Put the markers on a map
+#'
+#' @param opts The output of `polar_map_options()`.
+#' @param prepped The output of `polar_map_prep()`.
+#' @param markers The output of `polar_map_markers()`.
+#' @returns A leaflet map or, if `opts$static`, a ggplot2 map.
+#' @noRd
+polar_map_place <- function(opts, prepped, markers) {
+  if (opts$static) {
+    create_static_map(
+      plots_df = markers,
+      latitude = opts$latitude,
+      longitude = opts$longitude,
+      split_col = prepped$split_col,
+      pollutant = prepped$pollutant,
+      facet = opts$type,
+      facet.nrow = opts$static.nrow,
+      api_key = opts$api_key,
+      d.icon = opts$d.icon,
+      crs = opts$crs,
+      provider = opts$provider,
+      alpha = opts$alpha
     )
-
-  if (map$static) {
-    # create static map - deals with basics & facets
-    out <-
-      create_static_map(
-        plots_df = plots_df,
-        latitude = map$latitude,
-        longitude = map$longitude,
-        split_col = map$split_col,
-        pollutant = map$pollutant,
-        facet = map$type,
-        facet.nrow = map$static.nrow,
-        api_key = map$api_key,
-        d.icon = map$d.icon,
-        crs = map$crs,
-        provider = map$provider,
-        alpha = map$alpha
-      )
   } else {
-    # create leaflet map
-    out <-
-      make_leaflet_map(
-        plots_df,
-        latitude = map$latitude,
-        longitude = map$longitude,
-        crs = map$crs,
-        provider = map$provider,
-        d.icon = map$d.icon,
-        popup = map$popup,
-        label = map$label,
-        split_col = map$split_col,
-        control.collapsed = map$control.collapsed,
-        control.position = map$control.position,
-        control.autotext = map$control.autotext,
-        alpha = map$alpha
-      )
-  }
-
-  # add shared legend
-  if (map$legend && !is.null(legend_spec)) {
-    out <- add_polar_legend(
-      out,
-      spec = legend_spec(plots_df),
-      static = map$static,
-      title = create_legend_title(
-        static = map$static,
-        legend.title.autotext = map$legend.title.autotext,
-        legend.title = map$legend.title,
-        str = paste(legend_str, collapse = if (map$static) ", " else ",<br>")
-      ),
-      position = map$legend.position,
-      alpha = map$alpha,
-      plots_df = plots_df,
-      latitude = map$latitude,
-      longitude = map$longitude,
-      crs = map$crs
+    make_leaflet_map(
+      markers,
+      latitude = opts$latitude,
+      longitude = opts$longitude,
+      crs = opts$crs,
+      provider = opts$provider,
+      d.icon = opts$d.icon,
+      popup = prepped$popup,
+      label = prepped$label,
+      split_col = prepped$split_col,
+      control.collapsed = opts$control.collapsed,
+      control.position = opts$control.position,
+      control.autotext = opts$control.autotext,
+      alpha = opts$alpha
     )
   }
+}
 
-  out
+#' Step 5: Add a legend shared by all of the markers
+#'
+#' @param map The output of `polar_map_place()`.
+#' @param opts The output of `polar_map_options()`.
+#' @param markers The output of `polar_map_markers()`.
+#' @param spec A legend specification, from `legend_continuous()`,
+#'   `legend_discrete()`, `legend_from_markers()` or `legend_from_roses()`. If
+#'   `NULL` (e.g., when each marker has its own colour scale), no legend is
+#'   drawn.
+#' @param title The legend title, used unless the user gave `legend.title`.
+#' @returns `map`, with a legend.
+#' @noRd
+polar_map_legend <- function(map, opts, markers, spec, title) {
+  add_polar_legend(
+    map,
+    spec = spec,
+    static = opts$static,
+    title = create_legend_title(
+      static = opts$static,
+      legend.title.autotext = opts$legend.title.autotext,
+      legend.title = opts$legend.title,
+      str = paste(title, collapse = if (opts$static) ", " else ",<br>")
+    ),
+    position = opts$legend.position,
+    alpha = opts$alpha,
+    plots_df = markers,
+    latitude = opts$latitude,
+    longitude = opts$longitude,
+    crs = opts$crs
+  )
 }

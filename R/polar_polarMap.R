@@ -416,37 +416,59 @@ polarMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(data, ...)
-
-  # pairwise statistics compare two pollutants in a single marker
-  pairwise_stats <- c(
-    "r",
-    "Pearson",
-    "Spearman",
-    "robust_slope",
-    "quantile.slope",
-    "york_slope"
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    data,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
   )
-  pairwise <- isTRUE(map$dots$statistic %in% pairwise_stats)
 
-  # deal with upper - before limits, so "fixed" limits use the same surfaces
-  # as the markers
+  # pairwise statistics (e.g., correlations) compare two pollutants within a
+  # single marker, rather than drawing one marker per pollutant
+  pairwise <- isTRUE(opts$dots$statistic %in% polar_pairwise_stats)
+
+  # work out the radial axis shared by all markers - before the colour scale,
+  # so "fixed" limits are worked out from the same surfaces as the markers
   if (any(upper == "fixed")) {
     upper <- max(data[[x]], na.rm = TRUE)
   } else if (any(upper == "free")) {
     upper <- NA
   }
 
-  # auto limits
+  # work out the colour scale shared by all markers (`breaks` override
+  # `limits`, and are dealt with below)
   if (!pairwise) {
     limits <- check_multipoll(limits, pollutant)
   }
 
-  # `breaks` override `limits`
   if (!is.null(breaks)) {
-    theLimits <- NA
+    marker_limits <- NA
   } else {
-    theLimits <- resolve_scale(
+    marker_limits <- resolve_scale(
       limits,
       "limits",
       fixed = range(
@@ -454,9 +476,9 @@ polarMap <- function(
           openair::polarPlot,
           data,
           pollutant = pollutant,
-          latitude = map$latitude,
-          longitude = map$longitude,
-          type = map$type,
+          latitude = opts$latitude,
+          longitude = opts$longitude,
+          type = type,
           x = x,
           upper = upper,
           ...
@@ -468,12 +490,19 @@ polarMap <- function(
     )
   }
 
-  map <- polar_map_prep(map, data, pollutant, c("wd", x), pairwise = pairwise)
+  # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
+  prepped <- polar_map_prep(
+    opts,
+    data,
+    pollutant,
+    vars = c("wd", x),
+    pairwise = pairwise
+  )
 
   fun_args <- list(
     pollutant = if (pairwise) pollutant else "conc",
     x = x,
-    limits = theLimits,
+    limits = marker_limits,
     upper = upper
   )
 
@@ -481,29 +510,49 @@ polarMap <- function(
   if (!is.null(breaks)) {
     fun_args$breaks <- resolve_shared_breaks(
       fun = openair::polarPlot,
-      fun_args = polar_fun_args(map, fun_args),
-      data = map$data,
+      fun_args = polar_fun_args(opts, fun_args),
+      data = prepped$data,
       breaks = breaks,
-      values = \(x) x$z,
-      latitude = map$latitude,
-      longitude = map$longitude,
-      split_col = map$split_col
+      column = "z",
+      latitude = opts$latitude,
+      longitude = opts$longitude,
+      split_col = prepped$split_col
     )
   }
 
-  polar_map_draw(
-    map,
-    fun = openair::polarPlot,
-    fun_args = fun_args,
-    legend_spec = \(plots_df) {
-      legend_from_markers(
-        plots_df,
-        values = \(x) x$z,
-        limits = theLimits,
+  # 3. Draw a polarPlot() for every marker
+  markers <- polar_map_markers(opts, prepped, openair::polarPlot, fun_args)
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend, if all of the markers share a colour scale
+  if (legend) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_from_markers(
+        markers,
+        column = "z",
+        limits = marker_limits,
         cols = cols,
-        trans = map$dots$trans %||% formals(openair::polarPlot)$trans
-      )
-    },
-    legend_str = pollutant
-  )
+        trans = opts$dots$trans %||% formals(openair::polarPlot)$trans
+      ),
+      title = pollutant
+    )
+  }
+
+  map
 }
+
+#' Statistics which compare two pollutants within a single `polarMap()` marker
+#' @noRd
+polar_pairwise_stats <- c(
+  "r",
+  "Pearson",
+  "Spearman",
+  "robust_slope",
+  "quantile.slope",
+  "york_slope"
+)

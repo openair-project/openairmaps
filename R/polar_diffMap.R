@@ -87,26 +87,76 @@ diffMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(before, ...)
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    before,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
+  )
 
-  # auto limits
+  # work out the colour scale shared by all markers
   if ("fixed" %in% limits) {
     cli::cli_abort(
       "{.code limits = 'fixed'} is currently not supported for {.fun diffMap}."
     )
   }
-  theLimits <- resolve_scale(limits, "limits", free = NA, n = 2)
+  marker_limits <- resolve_scale(limits, "limits", free = NA, n = 2)
 
-  # only `before` is used for popups/labels
-  map <- polar_map_prep(map, before, pollutant, c("wd", x), after = after)
-
-  polar_map_draw(
-    map,
-    fun = openair::polarDiff,
-    fun_args = list(pollutant = "conc", x = x, limits = theLimits),
-    legend_spec = \(plots_df) {
-      if (!anyNA(theLimits)) legend_continuous(theLimits, cols)
-    },
-    legend_str = pollutant
+  # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
+  # (only `before` is used for popups/labels)
+  prepped <- polar_map_prep(
+    opts,
+    before,
+    pollutant,
+    vars = c("wd", x),
+    after = after
   )
+
+  # 3. Draw a polarDiff() for every marker
+  markers <- polar_map_markers(
+    opts,
+    prepped,
+    openair::polarDiff,
+    fun_args = list(pollutant = "conc", x = x, limits = marker_limits)
+  )
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend, if all of the markers share a colour scale
+  if (legend && !anyNA(marker_limits)) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_continuous(marker_limits, cols),
+      title = pollutant
+    )
+  }
+
+  map
 }

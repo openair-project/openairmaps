@@ -84,27 +84,72 @@ windroseMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(data, ...)
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    data,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
+  )
 
-  # need to put ws in a separate column to work with the rest of openairmaps
-  # utilities... (checking first, so a missing `ws` doesn't give an error about
-  # this internal column)
+  # wind speed is plotted like a pollutant, so is copied into a new column to
+  # be reshaped by `polar_map_prep()` (checking first, so a missing `ws`
+  # doesn't give an error about this internal column)
   if (!"ws" %in% names(data)) {
     cli::cli_abort("Can't find the variable {.field ws} in {.arg data}.")
   }
   data$.ws <- data$ws
-  map <- polar_map_prep(map, data, ".ws", c("ws", "wd"))
 
-  # work out breaks - needs to happen before plotting to ensure same scales
-  breaks <- getBreaks(breaks, ws.int, map$data$conc, polrose = FALSE)
+  # 2. Tidy the data, ready to draw one marker per site (and type)
+  prepped <- polar_map_prep(opts, data, ".ws", vars = c("ws", "wd"))
 
-  polar_map_draw(
-    map,
-    fun = openair::windRose,
-    fun_args = list(ws.int = ws.int, breaks = breaks),
-    legend_spec = \(plots_df) {
-      legend_from_markers(plots_df, values = rose_intervals, cols = cols)
-    },
-    legend_str = "Wind Speed"
+  # work out the colour scale shared by all markers
+  breaks <- getBreaks(breaks, ws.int, prepped$data$conc, polrose = FALSE)
+
+  # 3. Draw a windRose() for every marker
+  markers <- polar_map_markers(
+    opts,
+    prepped,
+    openair::windRose,
+    fun_args = list(ws.int = ws.int, breaks = breaks)
   )
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend, if all of the markers share a colour scale
+  if (legend) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_from_roses(markers, cols),
+      title = "Wind Speed"
+    )
+  }
+
+  map
 }

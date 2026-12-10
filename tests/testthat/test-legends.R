@@ -19,7 +19,7 @@ test_that("legend_from_markers() finds shared discrete scales", {
     NULL,
     data.frame(z = factor(lvls[2], lvls))
   )
-  out <- legend_from_markers(plots_df, \(x) x$z, cols = "turbo")
+  out <- legend_from_markers(plots_df, "z", cols = "turbo")
   expect_equal(out$type, "discrete")
   expect_equal(out$labels, lvls)
   expect_length(out$colours, 2)
@@ -29,23 +29,23 @@ test_that("legend_from_markers() finds shared discrete scales", {
     data.frame(z = factor("a")),
     data.frame(z = factor("b"))
   )
-  expect_null(legend_from_markers(plots_df, \(x) x$z, cols = "turbo"))
+  expect_null(legend_from_markers(plots_df, "z", cols = "turbo"))
 })
 
 test_that("legend_from_markers() needs shared limits for continuous scales", {
   plots_df <- plots_with(data.frame(z = 1:2), data.frame(z = 3:4))
 
-  expect_null(legend_from_markers(plots_df, \(x) x$z, cols = "turbo"))
-  expect_null(legend_from_markers(plots_df, \(x) x$z, NA, cols = "turbo"))
+  expect_null(legend_from_markers(plots_df, "z", cols = "turbo"))
+  expect_null(legend_from_markers(plots_df, "z", NA, cols = "turbo"))
 
-  out <- legend_from_markers(plots_df, \(x) x$z, c(0, 10), cols = "turbo")
+  out <- legend_from_markers(plots_df, "z", c(0, 10), cols = "turbo")
   expect_equal(out, legend_continuous(c(0, 10), "turbo"))
 
   # no legend for transformed scales
   expect_message(
     out <- legend_from_markers(
       plots_df,
-      \(x) x$z,
+      "z",
       c(0, 10),
       cols = "turbo",
       trans = "log10"
@@ -57,15 +57,7 @@ test_that("legend_from_markers() needs shared limits for continuous scales", {
 
 test_that("legend_from_markers() returns NULL when nothing was plotted", {
   expect_null(
-    legend_from_markers(plots_with(NULL, NULL), \(x) x$z, cols = "turbo")
-  )
-})
-
-test_that("rose_intervals() reads intervals from an attribute", {
-  data <- structure(data.frame(x = 1), intervals = c("0 to 2", "2 to 4"))
-  expect_equal(
-    rose_intervals(data),
-    factor(c("0 to 2", "2 to 4"), c("0 to 2", "2 to 4"))
+    legend_from_markers(plots_with(NULL, NULL), "z", cols = "turbo")
   )
 })
 
@@ -149,4 +141,18 @@ test_that("add_polar_legend() reprojects static legend data", {
   points <- out$layers[[1]]$data
   expect_equal(points$x, c(-0.126, -0.155), tolerance = 0.01)
   expect_equal(points$y, c(51.52, 51.52), tolerance = 0.01)
+})
+
+test_that("legend_from_roses() reads intervals from the data's attribute", {
+  rose <- function(intervals) {
+    structure(data.frame(x = 1), intervals = intervals)
+  }
+
+  out <- legend_from_roses(plots_with(rose(c("0 to 2", "2 to 4"))), "turbo")
+  expect_equal(out$type, "discrete")
+  expect_equal(out$labels, c("0 to 2", "2 to 4"))
+
+  # different intervals - no shared legend
+  plots_df <- plots_with(rose(c("0 to 2", "2 to 4")), rose("0 to 4"))
+  expect_null(legend_from_roses(plots_df, "turbo"))
 })

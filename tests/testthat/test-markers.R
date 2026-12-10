@@ -439,7 +439,7 @@ test_that("resolve_shared_breaks() parses openair's intervals", {
     list(),
     data,
     breaks = 3,
-    values = \(x) x$z,
+    column = "z",
     latitude = "lat",
     longitude = "lon",
     split_col = "grp"
@@ -453,7 +453,7 @@ test_that("resolve_shared_breaks() parses openair's intervals", {
     list(),
     data,
     breaks = list(breaks = 3, labels = c("lo", "mid", "hi")),
-    values = \(x) x$z,
+    column = "z",
     latitude = "lat",
     longitude = "lon",
     split_col = "grp"
@@ -471,7 +471,7 @@ test_that("resolve_shared_breaks() errors if intervals can't be parsed", {
       list(),
       data.frame(lat = 1, lon = 2, grp = "a"),
       breaks = 3,
-      values = \(x) x$z,
+      column = "z",
       latitude = "lat",
       longitude = "lon",
       split_col = "grp"

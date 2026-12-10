@@ -8,10 +8,15 @@ polar_map_funs <- list(
   windroseMap = windroseMap
 )
 
+# the options every polar *Map() function passes to polar_map_options()
+shared_args <- setdiff(
+  names(formals(polar_map_options)),
+  c("data", "...", "call")
+)
+
 test_that("all polar *Map() functions have the shared arguments", {
-  # polar_map_init() reads these from the calling function
   for (name in names(polar_map_funs)) {
-    missing <- setdiff(polar_map_args, names(formals(polar_map_funs[[name]])))
+    missing <- setdiff(shared_args, names(formals(polar_map_funs[[name]])))
     expect(
       length(missing) == 0,
       paste0(name, "() is missing: ", paste(missing, collapse = ", "))
@@ -19,54 +24,28 @@ test_that("all polar *Map() functions have the shared arguments", {
   }
 })
 
-# a stand-in for a polar *Map() function
-fake_map_fun <- function(
-  data,
-  latitude = NULL,
-  longitude = NULL,
-  crs = 4326,
-  type = NULL,
-  popup = NULL,
-  label = NULL,
-  provider = "OpenStreetMap",
-  cols = "turbo",
-  alpha = 1,
-  theme = "default",
-  key.position = "none",
-  legend = TRUE,
-  legend.position = NULL,
-  legend.title = NULL,
-  legend.title.autotext = TRUE,
-  control.collapsed = FALSE,
-  control.position = "topright",
-  control.autotext = TRUE,
-  d.icon = 200,
-  d.fig = 3.5,
-  static = FALSE,
-  static.nrow = NULL,
-  api_key = NULL,
-  progress = TRUE,
-  ...,
-  control = NULL
-) {
-  polar_map_init(data, ...)
+# a stand-in for a polar *Map() function, using polarMap()'s defaults
+fake_map_fun <- function(data, ...) {
+  args <- lapply(formals(polarMap)[shared_args], eval)
+  args[names(list(...))] <- list(...)
+  rlang::exec(polar_map_options, data, !!!args)
 }
 
-test_that("polar_map_init() collects and checks shared arguments", {
+test_that("polar_map_options() collects and checks shared arguments", {
   data <- data.frame(lat = 1, lon = 2)
-  map <- suppressMessages(fake_map_fun(data, provider = "osm", alpha = 0.5))
-  expect_equal(map$latitude, "lat")
-  expect_equal(map$longitude, "lon")
-  expect_equal(unname(map$provider), "OpenStreetMap")
-  expect_equal(map$legend.position, "topright")
-  expect_equal(map$alpha, 0.5)
-  expect_null(map$type)
+  opts <- suppressMessages(fake_map_fun(data, provider = "osm", alpha = 0.5))
+  expect_equal(opts$latitude, "lat")
+  expect_equal(opts$longitude, "lon")
+  expect_equal(unname(opts$provider), "OpenStreetMap")
+  expect_equal(opts$legend.position, "topright")
+  expect_equal(opts$alpha, 0.5)
+  expect_null(opts$type)
 
-  map <- suppressMessages(fake_map_fun(data, foo = "bar"))
-  expect_equal(map$dots, list(foo = "bar"))
+  opts <- suppressMessages(fake_map_fun(data, foo = "bar"))
+  expect_equal(opts$dots, list(foo = "bar"))
 })
 
-test_that("polar_map_init() errors for removed `control`/`facet`", {
+test_that("polar_map_options() errors for removed `control`/`facet`", {
   data <- data.frame(lat = 1, lon = 2)
   expect_error(fake_map_fun(data, control = "site"), "type")
   expect_error(fake_map_fun(data, facet = "site"), "facet")
@@ -92,43 +71,43 @@ test_that("polar_map_prep() splits by pollutant or type", {
   )
   init <- function(...) suppressMessages(fake_map_fun(data, ...))
 
-  map <- polar_map_prep(init(), data, "nox", c("wd", "ws"))
-  expect_equal(map$split_col, "pollutant_name")
-  expect_equal(map$dropcol, "conc")
-  expect_true("conc" %in% names(map$data))
+  prepped <- polar_map_prep(init(), data, "nox", c("wd", "ws"))
+  expect_equal(prepped$split_col, "pollutant_name")
+  expect_equal(prepped$dropcol, "conc")
+  expect_true("conc" %in% names(prepped$data))
 
-  map <- polar_map_prep(init(type = "site"), data, "nox", c("wd", "ws"))
-  expect_equal(map$split_col, "site")
-  expect_s3_class(map$data$site, "factor")
+  prepped <- polar_map_prep(init(type = "site"), data, "nox", c("wd", "ws"))
+  expect_equal(prepped$split_col, "site")
+  expect_s3_class(prepped$data$site, "factor")
 
   # pairwise statistics aren't pivoted, and aren't faceted by pollutant
-  map <- polar_map_prep(
+  prepped <- polar_map_prep(
     init(),
     data,
     c("nox", "no2"),
     c("wd", "ws"),
     pairwise = TRUE
   )
-  expect_equal(map$split_col, "pollutant_name")
-  expect_equal(unique(map$data$pollutant_name), "DUMMY")
-  expect_equal(map$dropcol, c("nox", "no2"))
-  expect_null(map$pollutant)
+  expect_equal(prepped$split_col, "pollutant_name")
+  expect_equal(unique(prepped$data$pollutant_name), "DUMMY")
+  expect_equal(prepped$dropcol, c("nox", "no2"))
+  expect_null(prepped$pollutant)
 })
 
 test_that("polar_fun_args() adds shared arguments", {
-  map <- list(
+  opts <- list(
     cols = "viridis",
     theme = "default",
     key.position = "none",
     dots = list(trans = FALSE)
   )
-  args <- polar_fun_args(map, list(pollutant = "conc"))
+  args <- polar_fun_args(opts, list(pollutant = "conc"))
   expect_equal(args$pollutant, "conc")
   expect_false(args$plot)
   expect_equal(args$cols, "viridis")
   expect_false(args$trans)
   expect_false(args$annotate)
 
-  map$dots$annotate <- TRUE
-  expect_true(polar_fun_args(map, list())$annotate)
+  opts$dots$annotate <- TRUE
+  expect_true(polar_fun_args(opts, list())$annotate)
 })

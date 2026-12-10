@@ -77,9 +77,38 @@ percentileMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(data, ...)
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    data,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
+  )
 
-  # auto limits
+  # work out the radial axis shared by all markers
   # ("fixed" is the default, so only warn if it was asked for)
   intervals <- check_multipoll(
     intervals,
@@ -88,7 +117,7 @@ percentileMap <- function(
     warn = !missing(intervals)
   )
 
-  theIntervals <- resolve_scale(
+  marker_intervals <- resolve_scale(
     intervals,
     "intervals",
     fixed = pretty(
@@ -96,33 +125,46 @@ percentileMap <- function(
         openair::percentileRose,
         data,
         pollutant = pollutant,
-        latitude = map$latitude,
-        longitude = map$longitude,
-        type = map$type,
+        latitude = opts$latitude,
+        longitude = opts$longitude,
+        type = type,
         percentile = percentile,
         ...
       )[[pollutant]]
     )
   )
 
-  map <- polar_map_prep(map, data, pollutant, "wd")
+  # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
+  prepped <- polar_map_prep(opts, data, pollutant, vars = "wd")
 
-  polar_map_draw(
-    map,
-    fun = openair::percentileRose,
+  # 3. Draw a percentileRose() for every marker
+  markers <- polar_map_markers(
+    opts,
+    prepped,
+    openair::percentileRose,
     fun_args = list(
       pollutant = "conc",
       percentile = percentile,
-      intervals = theIntervals
-    ),
-    # (percentile = NA only draws the mean, so there are no bands to show)
-    legend_spec = if (!anyNA(percentile)) {
-      \(plots_df) {
-        legend_discrete(labels = percentile_labels(percentile), cols = cols)
-      }
-    },
-    legend_str = "Percentile"
+      intervals = marker_intervals
+    )
   )
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend of the percentile bands
+  # (`percentile = NA` only draws the mean, so there are no bands to show)
+  if (legend && !anyNA(percentile)) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_discrete(percentile_labels(percentile), cols),
+      title = "Percentile"
+    )
+  }
+
+  map
 }
 
 #' Labels for the bands drawn by openair::percentileRose()

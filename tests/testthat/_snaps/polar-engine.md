@@ -1,4 +1,4 @@
-# polar_map_init() errors for removed `control`/`facet`
+# polar_map_options() errors for removed `control`/`facet`
 
     Code
       fake_map_fun(data, control = "site")

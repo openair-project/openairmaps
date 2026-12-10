@@ -91,7 +91,36 @@ freqMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(data, ...)
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    data,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
+  )
 
   # allow no pollutant when statistic = "frequency" - the rest of the package
   # needs a column to reshape and split the markers by, but this placeholder
@@ -99,22 +128,22 @@ freqMap <- function(
   fun <- openair::polarFreq
   if (statistic == "frequency") {
     data$.frequency <- 1L
-    lab <- "Frequency"
+    legend_title <- "Frequency"
     pollutant <- ".frequency"
     fun <- polar_freq_count
   } else {
-    lab <- pollutant
+    legend_title <- pollutant
   }
 
-  # auto limits
+  # work out the colour scale shared by all markers
   breaks <- check_multipoll(breaks, pollutant, arg = "breaks")
 
-  # breaks are always calculated on untransformed weights, so override any
-  # `trans` given in `...`
-  fixed_args <- map$dots
+  # (breaks are always calculated on untransformed weights, so override any
+  # `trans` given in `...`)
+  fixed_args <- opts$dots
   fixed_args$trans <- FALSE
 
-  theBreaks <- resolve_scale(
+  marker_breaks <- resolve_scale(
     breaks,
     "breaks",
     fixed = pretty(
@@ -123,9 +152,9 @@ freqMap <- function(
         fun,
         data,
         pollutant = pollutant,
-        latitude = map$latitude,
-        longitude = map$longitude,
-        type = map$type,
+        latitude = opts$latitude,
+        longitude = opts$longitude,
+        type = type,
         statistic = statistic,
         !!!fixed_args
       )$weights,
@@ -133,27 +162,42 @@ freqMap <- function(
     )
   )
 
-  map <- polar_map_prep(map, data, pollutant, c("wd", "ws"))
+  # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
+  prepped <- polar_map_prep(opts, data, pollutant, vars = c("wd", "ws"))
 
-  polar_map_draw(
-    map,
-    fun = fun,
+  # 3. Draw a polarFreq() for every marker
+  markers <- polar_map_markers(
+    opts,
+    prepped,
+    fun,
     fun_args = list(
       pollutant = "conc",
-      breaks = theBreaks,
+      breaks = marker_breaks,
       statistic = statistic
-    ),
-    legend_spec = \(plots_df) {
-      legend_from_markers(
-        plots_df,
-        values = \(x) x$weights,
-        limits = map$dots$limits,
-        cols = cols,
-        trans = map$dots$trans %||% formals(openair::polarFreq)$trans
-      )
-    },
-    legend_str = lab
+    )
   )
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend, if all of the markers share a colour scale
+  if (legend) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_from_markers(
+        markers,
+        column = "weights",
+        limits = opts$dots$limits,
+        cols = cols,
+        trans = opts$dots$trans %||% formals(openair::polarFreq)$trans
+      ),
+      title = legend_title
+    )
+  }
+
+  map
 }
 
 #' `openair::polarFreq()`, without a pollutant

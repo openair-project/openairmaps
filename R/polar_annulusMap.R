@@ -69,16 +69,45 @@ annulusMap <- function(
   ...,
   control = NULL
 ) {
-  map <- polar_map_init(data, ...)
+  # 1. Check the options shared by all polar maps
+  opts <- polar_map_options(
+    data,
+    latitude = latitude,
+    longitude = longitude,
+    crs = crs,
+    type = type,
+    popup = popup,
+    label = label,
+    provider = provider,
+    cols = cols,
+    alpha = alpha,
+    theme = theme,
+    key.position = key.position,
+    legend = legend,
+    legend.position = legend.position,
+    legend.title = legend.title,
+    legend.title.autotext = legend.title.autotext,
+    control.collapsed = control.collapsed,
+    control.position = control.position,
+    control.autotext = control.autotext,
+    d.icon = d.icon,
+    d.fig = d.fig,
+    static = static,
+    static.nrow = static.nrow,
+    api_key = api_key,
+    progress = progress,
+    control = control,
+    ...
+  )
 
-  # auto limits
+  # work out the colour scale shared by all markers (`breaks` override
+  # `limits`, and are dealt with below)
   limits <- check_multipoll(limits, pollutant)
 
-  # `breaks` override `limits`
   if (!is.null(breaks)) {
-    theLimits <- NA
+    marker_limits <- NA
   } else {
-    theLimits <- resolve_scale(
+    marker_limits <- resolve_scale(
       limits,
       "limits",
       fixed = range(
@@ -86,9 +115,9 @@ annulusMap <- function(
           openair::polarAnnulus,
           data,
           pollutant = pollutant,
-          latitude = map$latitude,
-          longitude = map$longitude,
-          type = map$type,
+          latitude = opts$latitude,
+          longitude = opts$longitude,
+          type = type,
           period = period,
           ...
         )$pred,
@@ -98,37 +127,47 @@ annulusMap <- function(
     )
   }
 
-  map <- polar_map_prep(map, data, pollutant, c("wd", "date"))
+  # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
+  prepped <- polar_map_prep(opts, data, pollutant, vars = c("wd", "date"))
 
-  fun_args <- list(pollutant = "conc", period = period, limits = theLimits)
+  fun_args <- list(pollutant = "conc", period = period, limits = marker_limits)
 
   # work out one set of breaks for all markers, so they share a legend
   if (!is.null(breaks)) {
     fun_args$breaks <- resolve_shared_breaks(
       fun = openair::polarAnnulus,
-      fun_args = polar_fun_args(map, fun_args),
-      data = map$data,
+      fun_args = polar_fun_args(opts, fun_args),
+      data = prepped$data,
       breaks = breaks,
-      values = \(x) x$pred,
-      latitude = map$latitude,
-      longitude = map$longitude,
-      split_col = map$split_col
+      column = "pred",
+      latitude = opts$latitude,
+      longitude = opts$longitude,
+      split_col = prepped$split_col
     )
   }
 
-  polar_map_draw(
-    map,
-    fun = openair::polarAnnulus,
-    fun_args = fun_args,
-    legend_spec = \(plots_df) {
-      legend_from_markers(
-        plots_df,
-        values = \(x) x$pred,
-        limits = theLimits,
+  # 3. Draw a polarAnnulus() for every marker
+  markers <- polar_map_markers(opts, prepped, openair::polarAnnulus, fun_args)
+
+  # 4. Put the markers on a map
+  map <- polar_map_place(opts, prepped, markers)
+
+  # 5. Add a legend, if all of the markers share a colour scale
+  if (legend) {
+    map <- polar_map_legend(
+      map,
+      opts,
+      markers,
+      spec = legend_from_markers(
+        markers,
+        column = "pred",
+        limits = marker_limits,
         cols = cols,
-        trans = map$dots$trans %||% formals(openair::polarAnnulus)$trans
-      )
-    },
-    legend_str = pollutant
-  )
+        trans = opts$dots$trans %||% formals(openair::polarAnnulus)$trans
+      ),
+      title = pollutant
+    )
+  }
+
+  map
 }
