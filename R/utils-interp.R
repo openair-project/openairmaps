@@ -560,7 +560,12 @@ draw_static_interp_map <- function(
     ggplot2::theme(
       legend.position = if (map$legend) map$legend.position else "none"
     ) +
-    ggplot2::labs(x = NULL, y = NULL, fill = map$title)
+    ggplot2::labs(
+      x = NULL,
+      y = NULL,
+      fill = map$title,
+      caption = static_attribution(map$provider)
+    )
 }
 
 #' Get averages for each site

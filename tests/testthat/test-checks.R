@@ -19,6 +19,19 @@ test_that("check_providers() validates static providers", {
     "hotstyle"
   )
   expect_equal(unname(check_providers("hotstyle", static = TRUE)), "hotstyle")
+  # leaflet names map to the tiles {ggspatial} actually draws
+  expect_equal(
+    unname(check_providers("Thunderforest.OpenCycleMap", static = TRUE)),
+    "opencycle"
+  )
+  expect_equal(
+    unname(check_providers("Thunderforest.Transport", static = TRUE)),
+    "osmtransport"
+  )
+  expect_equal(
+    check_providers("osmtransport", static = FALSE),
+    "Thunderforest.Transport"
+  )
   expect_error(check_providers("not_a_provider", static = TRUE))
   expect_error(
     check_providers(c("osm", "cartodark"), static = TRUE),
@@ -142,4 +155,22 @@ test_that("assume_latlon() guesses latitude and longitude", {
     assume_latlon(data.frame(x = 1, lon = 3), NULL, NULL),
     "No clear match"
   )
+})
+
+test_that("static_attribution() credits every static provider", {
+  static <- unname(check_providers("OpenStreetMap", static = TRUE))
+  expect_match(static_attribution(static), "OpenStreetMap contributors")
+  expect_match(
+    static_attribution(check_providers("CartoDB.Positron", static = TRUE)),
+    "CARTO"
+  )
+  # every static provider has an attribution
+  static_providers <- c(
+    "osm", "opencycle", "hotstyle", "loviniahike", "loviniacycle",
+    "stamenbw", "stamenwatercolor", "osmtransport", "thunderforestlandscape",
+    "thunderforestoutdoors", "cartodark", "cartolight"
+  )
+  for (p in static_providers) {
+    expect_type(static_attribution(p), "character")
+  }
 })

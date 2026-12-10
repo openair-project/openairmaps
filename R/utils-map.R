@@ -5,13 +5,13 @@
 check_providers <- function(provider, static) {
   providers_dict <- c(
     "OpenStreetMap" = "osm",
-    "CyclOSM" = "opencycle",
+    "Thunderforest.OpenCycleMap" = "opencycle",
     "OpenStreetMap.HOT" = "hotstyle",
     "WaymarkedTrails.hiking" = "loviniahike",
     "WaymarkedTrails.cycling" = "loviniacycle",
     "Stadia.StamenToner" = "stamenbw",
     "Stadia.StamenWatercolor" = "stamenwatercolor",
-    "Thunderforest.OpenCycleMap" = "osmtransport",
+    "Thunderforest.Transport" = "osmtransport",
     "Thunderforest.Landscape" = "thunderforestlandscape",
     "Thunderforest.Outdoors" = "thunderforestoutdoors",
     "CartoDB.DarkMatter" = "cartodark",
@@ -47,6 +47,49 @@ check_providers <- function(provider, static) {
     rlang::arg_match(provider, names(leaflet::providers), multiple = TRUE)
   }
   return(provider)
+}
+
+#' Attribution for a static basemap provider
+#'
+#' A plain-text equivalent of the attribution `leaflet::addProviderTiles()`
+#' adds to dynamic maps, used as a `{ggplot2}` caption. Credits the tiles
+#' `{ggspatial}` (via `{rosm}`) actually fetches for each `type`.
+#' @param provider A static provider, as returned by `check_providers()`.
+#' @noRd
+static_attribution <- function(provider) {
+  osm <- "© OpenStreetMap contributors"
+  thunderforest <- paste("© Thunderforest,", osm)
+  waymarked <- paste(
+    "Map data:",
+    osm,
+    "| Map style: © waymarkedtrails.org (CC-BY-SA)"
+  )
+  stamen <- paste(
+    "© Stadia Maps © Stamen Design © OpenMapTiles",
+    osm
+  )
+  carto <- paste(osm, "© CARTO")
+
+  switch(
+    unname(provider),
+    "osm" = osm,
+    "opencycle" = thunderforest,
+    "hotstyle" = paste(
+      osm,
+      "| Tiles style by Humanitarian OpenStreetMap Team",
+      "hosted by OpenStreetMap France"
+    ),
+    "loviniahike" = waymarked,
+    "loviniacycle" = waymarked,
+    "stamenbw" = stamen,
+    "stamenwatercolor" = stamen,
+    "osmtransport" = thunderforest,
+    "thunderforestlandscape" = thunderforest,
+    "thunderforestoutdoors" = thunderforest,
+    "cartodark" = carto,
+    "cartolight" = carto,
+    NULL
+  )
 }
 
 #' Is `x` a single colour that R (and therefore leaflet) understands?
@@ -1150,7 +1193,7 @@ create_static_map <-
         xlim = c(bbox$xmin, bbox$xmax),
         ylim = c(bbox$ymin, bbox$ymax)
       ) +
-      ggplot2::labs(x = NULL, y = NULL)
+      ggplot2::labs(x = NULL, y = NULL, caption = static_attribution(provider))
 
     if (
       length(pollutant) > 1 ||
