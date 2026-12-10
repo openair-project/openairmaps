@@ -2,7 +2,8 @@
 
 The `polar_data` dataset is provided as an example dataset as part of
 the `openairmaps` package. The dataset contains hourly measurements of
-air pollutant concentrations, location and meteorological data.
+air pollutant concentrations, location and meteorological data from four
+sites in London in 2009.
 
 ## Usage
 
@@ -53,11 +54,11 @@ function from the `openair` package with meteorological data from the
 
   Air temperature in degrees Celsius.
 
-- latitude, longitude:
+- lat, lon:
 
   Decimal latitude and longitude of the sites.
 
-- site.type:
+- site_type:
 
   Site type of the site (either "Urban Traffic" or "Urban Background").
 

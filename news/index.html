@@ -55,7 +55,9 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="openairmaps-development-version">openairmaps (development version)<a class="anchor" aria-label="anchor" href="#openairmaps-development-version"></a></h2>
-</div>
+<ul><li><p>Static maps now credit their basemap provider (e.g., “© OpenStreetMap contributors”) in a <a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a> caption, much like <code><a href="https://rstudio.github.io/leaflet/reference/addProviderTiles.html" class="external-link">leaflet::addProviderTiles()</a></code> does for dynamic maps. Remove it with <code>+ ggplot2::labs(caption = NULL)</code>.</p></li>
+<li><p>Fixed the pairing of some dynamic and static basemap <code>provider</code> names. <code>"opencycle"</code> now pairs with <code>"Thunderforest.OpenCycleMap"</code> (rather than <code>"CyclOSM"</code>) and <code>"osmtransport"</code> with <code>"Thunderforest.Transport"</code> (rather than <code>"Thunderforest.OpenCycleMap"</code>), matching the tiles <a href="https://paleolimbot.github.io/ggspatial/" class="external-link">ggspatial</a> actually draws. <code>"CyclOSM"</code> remains available for dynamic maps.</p></li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.11.0" id="openairmaps-0110">openairmaps 0.11.0<a class="anchor" aria-label="anchor" href="#openairmaps-0110"></a></h2><p class="text-muted">CRAN release: 2026-11-20</p>
 <div class="section level3">

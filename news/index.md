@@ -2,6 +2,21 @@
 
 ## openairmaps (development version)
 
+- Static maps now credit their basemap provider (e.g., “© OpenStreetMap
+  contributors”) in a [ggplot2](https://ggplot2.tidyverse.org) caption,
+  much like
+  [`leaflet::addProviderTiles()`](https://rstudio.github.io/leaflet/reference/addProviderTiles.html)
+  does for dynamic maps. Remove it with
+  `+ ggplot2::labs(caption = NULL)`.
+
+- Fixed the pairing of some dynamic and static basemap `provider` names.
+  `"opencycle"` now pairs with `"Thunderforest.OpenCycleMap"` (rather
+  than `"CyclOSM"`) and `"osmtransport"` with
+  `"Thunderforest.Transport"` (rather than
+  `"Thunderforest.OpenCycleMap"`), matching the tiles
+  [ggspatial](https://paleolimbot.github.io/ggspatial/) actually draws.
+  `"CyclOSM"` remains available for dynamic maps.
+
 ## openairmaps 0.11.0
 
 CRAN release: 2026-11-20
