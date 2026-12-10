@@ -57,18 +57,18 @@ check_providers <- function(provider, static) {
 #' @param provider A static provider, as returned by `check_providers()`.
 #' @noRd
 static_attribution <- function(provider) {
-  osm <- "© OpenStreetMap contributors"
-  thunderforest <- paste("© Thunderforest,", osm)
+  osm <- "\u00a9 OpenStreetMap contributors"
+  thunderforest <- paste("\u00a9 Thunderforest,", osm)
   waymarked <- paste(
     "Map data:",
     osm,
-    "| Map style: © waymarkedtrails.org (CC-BY-SA)"
+    "| Map style: \u00a9 waymarkedtrails.org (CC-BY-SA)"
   )
   stamen <- paste(
-    "© Stadia Maps © Stamen Design © OpenMapTiles",
+    "\u00a9 Stadia Maps \u00a9 Stamen Design \u00a9 OpenMapTiles",
     osm
   )
-  carto <- paste(osm, "© CARTO")
+  carto <- paste(osm, "\u00a9 CARTO")
 
   switch(
     unname(provider),
