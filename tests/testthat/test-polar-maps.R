@@ -4,7 +4,7 @@
 
 skip_on_cran()
 
-polar <- small_polar()
+polar <- small_polar(n = 1000)
 sites <- unique(polar$site)
 one_site <- polar[polar$site == sites[[1]], ]
 fig <- 1
@@ -107,7 +107,7 @@ test_that("polarMap() skips sites that can't be plotted", {
   # too little data at the first site for a polar plot
   data <- dplyr::filter(
     polar,
-    .data$site != sites[[1]] | seq_len(nrow(polar)) %% 200 == 0
+    .data$site != sites[[1]] | seq_len(nrow(polar)) %% 1000 == 0
   )
   map <- quietly(polarMap(
     data,
@@ -218,7 +218,11 @@ test_that("freqMap(statistic = 'frequency') counts measurements", {
       plot = FALSE
     )
   )
-  expected <- openair::polarFreq(one_site, statistic = "frequency", plot = FALSE)
+  expected <- openair::polarFreq(
+    one_site,
+    statistic = "frequency",
+    plot = FALSE
+  )
   expect_equal(out$data$weights, expected$data$weights)
 
   # shared breaks are worked out from the counts, too
@@ -244,7 +248,10 @@ test_that("freqMap(statistic = 'frequency') counts measurements", {
     d.fig = fig,
     progress = FALSE
   ))
-  expect_equal(unique(leaflet_calls(map, "addMarkers")[[1]]$args[[7]]), "keep me")
+  expect_equal(
+    unique(leaflet_calls(map, "addMarkers")[[1]]$args[[7]]),
+    "keep me"
+  )
 })
 
 test_that("freqMap() allows trans with fixed breaks", {

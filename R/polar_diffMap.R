@@ -124,7 +124,7 @@ diffMap <- function(
       "{.code limits = 'fixed'} is currently not supported for {.fun diffMap}."
     )
   }
-  marker_limits <- resolve_scale(limits, "limits", free = NA, n = 2)
+  marker_limits <- resolve_scale(limits, "limits", free = NULL, n = 2)
 
   # 2. Tidy the data, ready to draw one marker per site (and pollutant/type)
   # (only `before` is used for popups/labels)

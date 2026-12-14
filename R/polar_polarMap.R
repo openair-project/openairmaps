@@ -466,7 +466,7 @@ polarMap <- function(
   }
 
   if (!is.null(breaks)) {
-    marker_limits <- NA
+    marker_limits <- NULL
   } else {
     marker_limits <- resolve_scale(
       limits,
@@ -485,7 +485,7 @@ polarMap <- function(
         )$z,
         na.rm = TRUE
       ),
-      free = NA,
+      free = NULL,
       n = 2
     )
   }
