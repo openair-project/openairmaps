@@ -100,6 +100,7 @@ produced instead.</p>
 <span>  control.autotext <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  d.icon <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  d.fig <span class="op">=</span> <span class="fl">3.5</span>,</span>
+<span>  d.dpi <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  static <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  static.nrow <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  api_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -340,9 +341,20 @@ marker is desired.</p></dd>
 <dd><p><em>The diameter of the plots to be produced using <code>{openair}</code> in
 inches.</em></p>
 <p><em>default:</em> <code>3.5</code> | <em>scope:</em> dynamic &amp; static</p>
-<p>This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form <code>c(width, height)</code> can be provided if a non-circular
-marker is desired.</p></dd>
+<p>This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use <code>d.dpi</code>. Alternatively, a vector
+in the form <code>c(width, height)</code> can be provided if a non-circular marker is
+desired.</p></dd>
+
+
+<dt id="arg-d-dpi">d.dpi<a class="anchor" aria-label="anchor" href="#arg-d-dpi"></a></dt>
+<dd><p><em>The resolution of the plots to be produced using <code>{openair}</code> in
+dots per inch.</em></p>
+<p><em>default:</em> <code>200</code> | <em>scope:</em> dynamic &amp; static</p>
+<p>Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.</p></dd>
 
 
 <dt id="arg-static">static<a class="anchor" aria-label="anchor" href="#arg-static"></a></dt>
@@ -442,6 +454,13 @@ chosen, sometimes the placement of the scale may interfere with an
 interesting feature. <code>angle.scale</code> can take any value between <code>0</code> and <code>360</code>
 to place the scale at a different angle, or <code>FALSE</code> to move it to the side
 of the plots.</p></dd>
+
+    <dt><code>compass.points</code></dt>
+<dd><p>In radial plots (e.g., <code><a href="https://openair-project.github.io/openair/reference/polarPlot.html" class="external-link">polarPlot()</a></code>), the number of
+compass directions to label and draw gridlines for. The default, <code>4</code>, shows
+N/E/S/W. <code>8</code> adds the intercardinal directions (NE/SE/SW/NW) and <code>16</code>
+further adds the secondary intercardinal directions (NNE/ENE/ESE/etc.). <code>0</code>
+displays no gridlines.</p></dd>
 
     <dt><code>offset</code></dt>
 <dd><p><code>offset</code> controls the size of the 'hole' in the middle and is

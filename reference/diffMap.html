@@ -101,6 +101,7 @@ produced instead.</p>
 <span>  control.autotext <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  d.icon <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  d.fig <span class="op">=</span> <span class="fl">3.5</span>,</span>
+<span>  d.dpi <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  static <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  static.nrow <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  api_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -127,7 +128,7 @@ main use of using two or more pollutants is for model evaluation where two
 species would be expected to have similar concentrations. This saves the
 user stacking the data and it is possible to work with columns of data
 directly. A typical use would be <code>pollutant = c("obs", "mod")</code> to compare
-two columns “obs” (the observations) and “mod” (modelled
+two columns <code>"obs"</code> (the observations) and <code>"mod"</code> (modelled
 values). When pair-wise statistics such as Pearson correlation and
 regression techniques are to be plotted, <code>pollutant</code> takes two elements
 too. For example, <code>pollutant = c("bc", "pm25")</code> where <code>"bc"</code> is a function
@@ -136,7 +137,7 @@ of <code>"pm25"</code>.</p></dd>
 
 <dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>Name of variable to plot against wind direction in polar
-coordinates, the default is wind speed, “ws”.</p></dd>
+coordinates, the default is wind speed, <code>"ws"</code>.</p></dd>
 
 
 <dt id="arg-limits">limits<a class="anchor" aria-label="anchor" href="#arg-limits"></a></dt>
@@ -173,11 +174,11 @@ plotting on the map.</p></dd>
 
 <dt id="arg-type">type<a class="anchor" aria-label="anchor" href="#arg-type"></a></dt>
 <dd><p>Character string(s) defining how data should be split/conditioned
-before plotting. <code>"default"</code> produces a single panel using the entire
-dataset. Any other options will split the plot into different panels - a
-roughly square grid of panels if one <code>type</code> is given, or a 2D matrix of
-panels if two <code>types</code> are given. <code>type</code> is always passed to <code><a href="https://openair-project.github.io/openair/reference/cutData.html" class="external-link">cutData()</a></code>,
-and can therefore be any of:</p><ul><li><p>A built-in type defined in <code><a href="https://openair-project.github.io/openair/reference/cutData.html" class="external-link">cutData()</a></code> (e.g., <code>"season"</code>, <code>"year"</code>,
+before plotting. <code>NULL</code> (the default) produces a single panel using the
+entire dataset. Any other options will split the plot into different
+panels - a roughly square grid of panels if one <code>type</code> is given, or a 2D
+matrix of panels if two <code>types</code> are given. <code>type</code> is always passed to
+<code><a href="https://openair-project.github.io/openair/reference/cutData.html" class="external-link">cutData()</a></code>, and can therefore be any of:</p><ul><li><p>A built-in type defined in <code><a href="https://openair-project.github.io/openair/reference/cutData.html" class="external-link">cutData()</a></code> (e.g., <code>"season"</code>, <code>"year"</code>,
 <code>"weekday"</code>, etc.). For example, <code>type = "season"</code> will split the plot into
 four panels, one for each season.</p></li>
 <li><p>The name of a numeric column in <code>mydata</code>, which will be split into
@@ -337,9 +338,20 @@ marker is desired.</p></dd>
 <dd><p><em>The diameter of the plots to be produced using <code>{openair}</code> in
 inches.</em></p>
 <p><em>default:</em> <code>3.5</code> | <em>scope:</em> dynamic &amp; static</p>
-<p>This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form <code>c(width, height)</code> can be provided if a non-circular
-marker is desired.</p></dd>
+<p>This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use <code>d.dpi</code>. Alternatively, a vector
+in the form <code>c(width, height)</code> can be provided if a non-circular marker is
+desired.</p></dd>
+
+
+<dt id="arg-d-dpi">d.dpi<a class="anchor" aria-label="anchor" href="#arg-d-dpi"></a></dt>
+<dd><p><em>The resolution of the plots to be produced using <code>{openair}</code> in
+dots per inch.</em></p>
+<p><em>default:</em> <code>200</code> | <em>scope:</em> dynamic &amp; static</p>
+<p>Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.</p></dd>
 
 
 <dt id="arg-static">static<a class="anchor" aria-label="anchor" href="#arg-static"></a></dt>
@@ -396,10 +408,11 @@ frequency and divided by the total frequency. In many cases using
 <code>polarFreq</code> will be better. Setting <code>statistic = "weighted.mean"</code> can be
 useful because it provides an indication of the concentration * frequency
 of occurrence and will highlight the wind speed/direction conditions that
-dominate the overall mean.Can be:</p>
-<ul><li><p>“mean” (default), “median”, “max”
-(maximum), “frequency”. “stdev” (standard deviation),
-“weighted.mean”.</p></li>
+dominate the overall mean. Can be:</p><ul><li><p><code>"mean"</code> (default), <code>"median"</code>, <code>"max"</code>
+(maximum), <code>"frequency"</code>. <code>"stdev"</code> (standard deviation),
+<code>"weighted.mean"</code>.</p></li>
+<li><p><code>"percentile"</code> calculates a percentile of <code>pollutant</code> in each bin; see
+<code>percentile</code>.</p></li>
 <li><p><code>statistic = "nwr"</code> Implements the Non-parametric Wind
 Regression approach of Henry et al. (2009) that uses kernel smoothers. The
 <code>openair</code> implementation is not identical because Gaussian kernels are
@@ -429,10 +442,11 @@ speed). More weight is assigned to values close to a wind speed-direction
 interval. Kernel weighting is used to ensure that all data are used rather
 than relying on the potentially small number of values in a wind
 speed-direction interval.</p></li>
-<li><p><code>"robust_slope"</code> is another option for pair-wise statistics and
-<code>"quantile.slope"</code>, which uses quantile regression to estimate the
-slope for a particular quantile level (see also <code>tau</code> for setting the
-quantile level).</p></li>
+<li><p><code>"slope"</code> and <code>"intercept"</code> are the kernel-weighted least squares
+regression slope and intercept for <em>two</em> pollutants, where <code>pollutant = c("y", "x")</code> fits <code>y = m.x + c</code>. Robust regression is usually preferable.</p></li>
+<li><p><code>"robust_slope"</code> and <code>"robust_intercept"</code> use robust (M-estimator)
+regression, and <code>"quantile_slope"</code> and <code>"quantile_intercept"</code> use
+quantile regression for a particular quantile level (see <code>tau</code>).</p></li>
 <li><p><code>"york_slope"</code> is another option for pair-wise statistics which
 uses the <em>York regression method</em> to estimate the slope. In this
 method the uncertainties in <code>x</code> and <code>y</code> are used in the
@@ -478,12 +492,12 @@ speeds where there are few data there is greater uncertainty over the
 predicted values. The uncertainties are calculated using the GAM and
 weighting is done by the frequency of measurements in each wind
 speed-direction bin. Note that if uncertainties are calculated then the
-type is set to "default".</p></dd>
+<code>type</code> is set to <code>NULL</code>.</p></dd>
 
     <dt><code>percentile</code></dt>
 <dd><p>If <code>statistic = "percentile"</code> then <code>percentile</code> is used,
 expressed from 0 to 100. Note that the percentile value is calculated in
-the wind speed, wind direction ‘bins’. For this reason it can also
+the wind speed, wind direction "bins". For this reason it can also
 be useful to set <code>min.bin</code> to ensure there are a sufficient number of
 points available to estimate a percentile. See <code>quantile</code> for more details
 of how percentiles are calculated.</p>
@@ -492,7 +506,7 @@ plots. <code>percentile</code> can be of length two, in which case the percentil
 <em>interval</em> is considered for use with CPF. For example, <code>percentile = c(90, 100)</code> will plot the CPF for concentrations between the 90 and 100th
 percentiles. Percentile intervals can be useful for identifying specific
 sources. In addition, <code>percentile</code> can also be of length 3. The third value
-is the ‘trim’ value to be applied. When calculating percentile
+is the "trim" value to be applied. When calculating percentile
 intervals many can cover very low values where there is no useful
 information. The trim value ensures that values greater than or equal to
 the trim * mean value are considered <em>before</em> the percentile intervals are
@@ -536,6 +550,13 @@ chosen, sometimes the placement of the scale may interfere with an
 interesting feature. <code>angle.scale</code> can take any value between <code>0</code> and <code>360</code>
 to place the scale at a different angle, or <code>FALSE</code> to move it to the side
 of the plots.</p></dd>
+
+    <dt><code>compass.points</code></dt>
+<dd><p>In radial plots (e.g., <code><a href="https://openair-project.github.io/openair/reference/polarPlot.html" class="external-link">polarPlot()</a></code>), the number of
+compass directions to label and draw gridlines for. The default, <code>4</code>, shows
+N/E/S/W. <code>8</code> adds the intercardinal directions (NE/SE/SW/NW) and <code>16</code>
+further adds the secondary intercardinal directions (NNE/ENE/ESE/etc.). <code>0</code>
+displays no gridlines.</p></dd>
 
     <dt><code>units</code></dt>
 <dd><p>The units shown on the polar axis scale.</p></dd>
@@ -591,12 +612,12 @@ properly, e.g., by subscripting the "2" in "NO2". Passed to <code><a href="https
     <dt><code>ws_spread</code></dt>
 <dd><p>The value of sigma used for Gaussian kernel weighting of
 wind speed when <code>statistic = "nwr"</code> or when correlation and regression
-statistics are used such as <em>r</em>. Default is <code>0.5</code>.</p></dd>
+statistics are used such as <em>r</em>. Default is <code>1.5</code>.</p></dd>
 
     <dt><code>wd_spread</code></dt>
 <dd><p>The value of sigma used for Gaussian kernel weighting of
 wind direction when <code>statistic = "nwr"</code> or when correlation and regression
-statistics are used such as <em>r</em>. Default is <code>4</code>.</p></dd>
+statistics are used such as <em>r</em>. Default is <code>5</code>.</p></dd>
 
     <dt><code>x_error</code></dt>
 <dd><p>The <code>x</code> error / uncertainty used when <code>statistic = "york_slope"</code>.</p></dd>

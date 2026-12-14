@@ -36,6 +36,7 @@ annulusMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -391,9 +392,22 @@ annulusMap(
 
   *default:* `3.5` \| *scope:* dynamic & static
 
-  This will affect the resolution of the markers on the map.
+  This will affect the relative size of the text and lines in the
+  markers; larger values make these smaller compared to the rest of the
+  marker. To change the resolution of the markers, use `d.dpi`.
   Alternatively, a vector in the form `c(width, height)` can be provided
   if a non-circular marker is desired.
+
+- d.dpi:
+
+  *The resolution of the plots to be produced using `{openair}` in dots
+  per inch.*
+
+  *default:* `200` \| *scope:* dynamic & static
+
+  Higher values give sharper markers, without changing their size on the
+  map or the relative size of their text and lines, but increase the
+  file size of the map.
 
 - static:
 
@@ -454,8 +468,8 @@ annulusMap(
 
   `resolution`
 
-  :   Two plot resolutions can be set: “normal” and “fine” (the
-      default).
+  :   The resolution of the plotted surface: `"normal"`, `"fine"` (the
+      default) or `"ultra.fine"`. Finer resolutions give larger outputs.
 
   `local.tz`
 
@@ -467,7 +481,7 @@ annulusMap(
       the emissions are effectively released into the atmosphere
       typically 1 hour earlier during the summertime i.e. when DST
       applies. When plotting diurnal profiles, this has the effect of
-      “smearing-out” the concentrations. Sometimes, a useful approach is
+      "smearing-out" the concentrations. Sometimes, a useful approach is
       to express time as local time. This correction tends to produce
       better-defined diurnal profiles of concentration (or other
       variables) and allows a better comparison to be made with
@@ -479,12 +493,12 @@ annulusMap(
   `statistic`
 
   :   The statistic that should be applied to each wind speed/direction
-      bin. Can be “mean” (default), “median”, “max” (maximum),
-      “frequency”. “stdev” (standard deviation), “weighted.mean” or
-      “cpf” (Conditional Probability Function). Because of the smoothing
-      involved, the colour scale for some of these statistics is only to
-      provide an indication of overall pattern and should not be
-      interpreted in concentration units e.g. for
+      bin. Can be `"mean"` (default), `"median"`, `"max"` (maximum),
+      `"frequency"`. `"stdev"` (standard deviation), `"weighted.mean"`
+      or `"cpf"` (Conditional Probability Function). Because of the
+      smoothing involved, the colour scale for some of these statistics
+      is only to provide an indication of overall pattern and should not
+      be interpreted in concentration units e.g. for
       `statistic = "weighted.mean"` where the bin mean is multiplied by
       the bin frequency and divided by the total frequency. In many
       cases using `polarFreq` will be better. Setting
@@ -496,12 +510,13 @@ annulusMap(
   `percentile`
 
   :   If `statistic = "percentile"` or `statistic = "cpf"` then
-      `percentile` is used, expressed from 0 to 100. Note that the
-      percentile value is calculated in the wind speed, wind direction
-      ‘bins’. For this reason it can also be useful to set `min.bin` to
-      ensure there are a sufficient number of points available to
-      estimate a percentile. See `quantile` for more details of how
-      percentiles are calculated.
+      `percentile` is used, expressed from 0 to 100. If it isn't given,
+      a warning is given and 50 (for `"percentile"`) or 75 (for `"cpf"`)
+      is used. Note that the percentile value is calculated in the time
+      and wind direction "bins". For this reason it can also be useful
+      to set `min.bin` to ensure there are a sufficient number of points
+      available to estimate a percentile. See `quantile` for more
+      details of how percentiles are calculated.
 
   `trans`
 
@@ -542,6 +557,16 @@ annulusMap(
       take any value between `0` and `360` to place the scale at a
       different angle, or `FALSE` to move it to the side of the plots.
 
+  `compass.points`
+
+  :   In radial plots (e.g.,
+      [`polarPlot()`](https://openair-project.github.io/openair/reference/polarPlot.html)),
+      the number of compass directions to label and draw gridlines for.
+      The default, `4`, shows N/E/S/W. `8` adds the intercardinal
+      directions (NE/SE/SW/NW) and `16` further adds the secondary
+      intercardinal directions (NNE/ENE/ESE/etc.). `0` displays no
+      gridlines.
+
   `min.bin`
 
   :   The minimum number of points allowed in a wind speed/wind
@@ -563,10 +588,10 @@ annulusMap(
 
   `date.pad`
 
-  :   For `type = "trend"` (default), `date.pad = TRUE` will pad-out
-      missing data to the beginning of the first year and the end of the
-      last year. The purpose is to ensure that the trend plot begins and
-      ends at the beginning or end of year.
+  :   For `period = "trend"`, `date.pad = TRUE` will pad-out missing
+      data to the beginning of the first year and the end of the last
+      year. The purpose is to ensure that the trend plot begins and ends
+      at the beginning or end of year. The default is `FALSE`.
 
   `force.positive`
 

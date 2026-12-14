@@ -35,6 +35,7 @@ pollroseMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -357,9 +358,22 @@ pollroseMap(
 
   *default:* `3.5` \| *scope:* dynamic & static
 
-  This will affect the resolution of the markers on the map.
+  This will affect the relative size of the text and lines in the
+  markers; larger values make these smaller compared to the rest of the
+  marker. To change the resolution of the markers, use `d.dpi`.
   Alternatively, a vector in the form `c(width, height)` can be provided
   if a non-circular marker is desired.
+
+- d.dpi:
+
+  *The resolution of the plots to be produced using `{openair}` in dots
+  per inch.*
+
+  *default:* `200` \| *scope:* dynamic & static
+
+  Higher values give sharper markers, without changing their size on the
+  map or the relative size of their text and lines, but increase the
+  file size of the map.
 
 - static:
 

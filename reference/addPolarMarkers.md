@@ -30,6 +30,7 @@ addPolarMarkers(
   key.position = "none",
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   alpha = 1,
   progress = TRUE,
   data = leaflet::getMapData(map),
@@ -55,6 +56,7 @@ addPolarDiffMarkers(
   key.position = "none",
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   alpha = 1,
   progress = TRUE,
   ...
@@ -163,9 +165,16 @@ addPolarDiffMarkers(
 - d.fig:
 
   The diameter of the plots to be produced using `openair` in inches.
-  This will affect the resolution of the markers on the map.
-  Alternatively, a vector in the form `c(width, height)` can be provided
-  if a non-circular marker is desired.
+  This will affect the relative size of the text and lines in the
+  markers; larger values make these smaller. Alternatively, a vector in
+  the form `c(width, height)` can be provided if a non-circular marker
+  is desired.
+
+- d.dpi:
+
+  The resolution of the plots to be produced using `openair` in dots per
+  inch. Higher values give sharper markers, without changing their size
+  on the map, but increase the file size of the map.
 
 - alpha:
 

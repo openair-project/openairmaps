@@ -36,6 +36,7 @@ diffMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -62,8 +63,8 @@ diffMap(
   where two species would be expected to have similar concentrations.
   This saves the user stacking the data and it is possible to work with
   columns of data directly. A typical use would be
-  `pollutant = c("obs", "mod")` to compare two columns “obs” (the
-  observations) and “mod” (modelled values). When pair-wise statistics
+  `pollutant = c("obs", "mod")` to compare two columns `"obs"` (the
+  observations) and `"mod"` (modelled values). When pair-wise statistics
   such as Pearson correlation and regression techniques are to be
   plotted, `pollutant` takes two elements too. For example,
   `pollutant = c("bc", "pm25")` where `"bc"` is a function of `"pm25"`.
@@ -71,7 +72,7 @@ diffMap(
 - x:
 
   Name of variable to plot against wind direction in polar coordinates,
-  the default is wind speed, “ws”.
+  the default is wind speed, `"ws"`.
 
 - limits:
 
@@ -122,10 +123,11 @@ diffMap(
 - type:
 
   Character string(s) defining how data should be split/conditioned
-  before plotting. `"default"` produces a single panel using the entire
-  dataset. Any other options will split the plot into different panels -
-  a roughly square grid of panels if one `type` is given, or a 2D matrix
-  of panels if two `types` are given. `type` is always passed to
+  before plotting. `NULL` (the default) produces a single panel using
+  the entire dataset. Any other options will split the plot into
+  different panels - a roughly square grid of panels if one `type` is
+  given, or a 2D matrix of panels if two `types` are given. `type` is
+  always passed to
   [`cutData()`](https://openair-project.github.io/openair/reference/cutData.html),
   and can therefore be any of:
 
@@ -360,9 +362,22 @@ diffMap(
 
   *default:* `3.5` \| *scope:* dynamic & static
 
-  This will affect the resolution of the markers on the map.
+  This will affect the relative size of the text and lines in the
+  markers; larger values make these smaller compared to the rest of the
+  marker. To change the resolution of the markers, use `d.dpi`.
   Alternatively, a vector in the form `c(width, height)` can be provided
   if a non-circular marker is desired.
+
+- d.dpi:
+
+  *The resolution of the plots to be produced using `{openair}` in dots
+  per inch.*
+
+  *default:* `200` \| *scope:* dynamic & static
+
+  Higher values give sharper markers, without changing their size on the
+  map or the relative size of their text and lines, but increase the
+  file size of the map.
 
 - static:
 
@@ -435,10 +450,14 @@ diffMap(
       `statistic = "weighted.mean"` can be useful because it provides an
       indication of the concentration \* frequency of occurrence and
       will highlight the wind speed/direction conditions that dominate
-      the overall mean.Can be:
+      the overall mean. Can be:
 
-      - “mean” (default), “median”, “max” (maximum), “frequency”.
-        “stdev” (standard deviation), “weighted.mean”.
+      - `"mean"` (default), `"median"`, `"max"` (maximum),
+        `"frequency"`. `"stdev"` (standard deviation),
+        `"weighted.mean"`.
+
+      - `"percentile"` calculates a percentile of `pollutant` in each
+        bin; see `percentile`.
 
       - `statistic = "nwr"` Implements the Non-parametric Wind
         Regression approach of Henry et al. (2009) that uses kernel
@@ -476,10 +495,15 @@ diffMap(
         relying on the potentially small number of values in a wind
         speed-direction interval.
 
-      - `"robust_slope"` is another option for pair-wise statistics and
-        `"quantile.slope"`, which uses quantile regression to estimate
-        the slope for a particular quantile level (see also `tau` for
-        setting the quantile level).
+      - `"slope"` and `"intercept"` are the kernel-weighted least
+        squares regression slope and intercept for *two* pollutants,
+        where `pollutant = c("y", "x")` fits `y = m.x + c`. Robust
+        regression is usually preferable.
+
+      - `"robust_slope"` and `"robust_intercept"` use robust
+        (M-estimator) regression, and `"quantile_slope"` and
+        `"quantile_intercept"` use quantile regression for a particular
+        quantile level (see `tau`).
 
       - `"york_slope"` is another option for pair-wise statistics which
         uses the *York regression method* to estimate the slope. In this
@@ -536,14 +560,14 @@ diffMap(
       there is greater uncertainty over the predicted values. The
       uncertainties are calculated using the GAM and weighting is done
       by the frequency of measurements in each wind speed-direction bin.
-      Note that if uncertainties are calculated then the type is set to
-      "default".
+      Note that if uncertainties are calculated then the `type` is set
+      to `NULL`.
 
   `percentile`
 
   :   If `statistic = "percentile"` then `percentile` is used, expressed
       from 0 to 100. Note that the percentile value is calculated in the
-      wind speed, wind direction ‘bins’. For this reason it can also be
+      wind speed, wind direction "bins". For this reason it can also be
       useful to set `min.bin` to ensure there are a sufficient number of
       points available to estimate a percentile. See `quantile` for more
       details of how percentiles are calculated.
@@ -554,7 +578,7 @@ diffMap(
       `percentile = c(90, 100)` will plot the CPF for concentrations
       between the 90 and 100th percentiles. Percentile intervals can be
       useful for identifying specific sources. In addition, `percentile`
-      can also be of length 3. The third value is the ‘trim’ value to be
+      can also be of length 3. The third value is the "trim" value to be
       applied. When calculating percentile intervals many can cover very
       low values where there is no useful information. The trim value
       ensures that values greater than or equal to the trim \* mean
@@ -611,6 +635,16 @@ diffMap(
       scale may interfere with an interesting feature. `angle.scale` can
       take any value between `0` and `360` to place the scale at a
       different angle, or `FALSE` to move it to the side of the plots.
+
+  `compass.points`
+
+  :   In radial plots (e.g.,
+      [`polarPlot()`](https://openair-project.github.io/openair/reference/polarPlot.html)),
+      the number of compass directions to label and draw gridlines for.
+      The default, `4`, shows N/E/S/W. `8` adds the intercardinal
+      directions (NE/SE/SW/NW) and `16` further adds the secondary
+      intercardinal directions (NNE/ENE/ESE/etc.). `0` displays no
+      gridlines.
 
   `units`
 
@@ -678,13 +712,13 @@ diffMap(
 
   :   The value of sigma used for Gaussian kernel weighting of wind
       speed when `statistic = "nwr"` or when correlation and regression
-      statistics are used such as *r*. Default is `0.5`.
+      statistics are used such as *r*. Default is `1.5`.
 
   `wd_spread`
 
   :   The value of sigma used for Gaussian kernel weighting of wind
       direction when `statistic = "nwr"` or when correlation and
-      regression statistics are used such as *r*. Default is `4`.
+      regression statistics are used such as *r*. Default is `5`.
 
   `x_error`
 

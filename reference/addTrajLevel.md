@@ -83,7 +83,8 @@ addTrajLevel(
     full set of trajectories to understand the differences in
     frequencies of the origin of air masses. The comparison is made by
     comparing the percentage change in gridded frequencies. For example,
-    such a plot could show that the top 10\\ to the east.
+    such a plot could show that the top 10% of concentrations of PM10
+    tend to originate from air-mass origins to the east.
 
   - `"pscf"` for a Potential Source Contribution Function map. This
     statistic method interacts with `percentile`.

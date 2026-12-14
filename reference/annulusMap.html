@@ -101,6 +101,7 @@ produced instead.</p>
 <span>  control.autotext <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  d.icon <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  d.fig <span class="op">=</span> <span class="fl">3.5</span>,</span>
+<span>  d.dpi <span class="op">=</span> <span class="fl">200</span>,</span>
 <span>  static <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  static.nrow <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  api_key <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -348,9 +349,20 @@ marker is desired.</p></dd>
 <dd><p><em>The diameter of the plots to be produced using <code>{openair}</code> in
 inches.</em></p>
 <p><em>default:</em> <code>3.5</code> | <em>scope:</em> dynamic &amp; static</p>
-<p>This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form <code>c(width, height)</code> can be provided if a non-circular
-marker is desired.</p></dd>
+<p>This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use <code>d.dpi</code>. Alternatively, a vector
+in the form <code>c(width, height)</code> can be provided if a non-circular marker is
+desired.</p></dd>
+
+
+<dt id="arg-d-dpi">d.dpi<a class="anchor" aria-label="anchor" href="#arg-d-dpi"></a></dt>
+<dd><p><em>The resolution of the plots to be produced using <code>{openair}</code> in
+dots per inch.</em></p>
+<p><em>default:</em> <code>200</code> | <em>scope:</em> dynamic &amp; static</p>
+<p>Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.</p></dd>
 
 
 <dt id="arg-static">static<a class="anchor" aria-label="anchor" href="#arg-static"></a></dt>
@@ -396,8 +408,9 @@ direction, 0 to 360 where 0/360 are North and 180 is South. Defaults to
 <code>"wd"</code>.</p></dd>
 
     <dt><code>resolution</code></dt>
-<dd><p>Two plot resolutions can be set: “normal” and
-“fine” (the default).</p></dd>
+<dd><p>The resolution of the plotted surface: <code>"normal"</code>,
+<code>"fine"</code> (the default) or <code>"ultra.fine"</code>. Finer resolutions give larger
+outputs.</p></dd>
 
     <dt><code>local.tz</code></dt>
 <dd><p>Should the results be calculated in local time that includes
@@ -407,7 +420,7 @@ activity tends to occur at local time e.g. rush hour is at 8 am every day.
 When the clocks go forward in spring, the emissions are effectively
 released into the atmosphere typically 1 hour earlier during the summertime
 i.e. when DST applies. When plotting diurnal profiles, this has the effect
-of “smearing-out” the concentrations. Sometimes, a useful approach
+of "smearing-out" the concentrations. Sometimes, a useful approach
 is to express time as local time. This correction tends to produce
 better-defined diurnal profiles of concentration (or other variables) and
 allows a better comparison to be made with emissions/activity data. If set
@@ -416,9 +429,9 @@ to <code>FALSE</code> then GMT is used. Examples of usage include <code>local.tz
 
     <dt><code>statistic</code></dt>
 <dd><p>The statistic that should be applied to each wind
-speed/direction bin. Can be “mean” (default), “median”,
-“max” (maximum), “frequency”. “stdev” (standard
-deviation), “weighted.mean” or “cpf” (Conditional Probability
+speed/direction bin. Can be <code>"mean"</code> (default), <code>"median"</code>,
+<code>"max"</code> (maximum), <code>"frequency"</code>. <code>"stdev"</code> (standard
+deviation), <code>"weighted.mean"</code> or <code>"cpf"</code> (Conditional Probability
 Function). Because of the smoothing involved, the colour scale for some of
 these statistics is only to provide an indication of overall pattern and
 should not be interpreted in concentration units e.g. for <code>statistic = "weighted.mean"</code> where the bin mean is multiplied by the bin frequency and
@@ -430,11 +443,13 @@ overall mean.</p></dd>
 
     <dt><code>percentile</code></dt>
 <dd><p>If <code>statistic = "percentile"</code> or <code>statistic = "cpf"</code> then
-<code>percentile</code> is used, expressed from 0 to 100. Note that the percentile
-value is calculated in the wind speed, wind direction ‘bins’. For
-this reason it can also be useful to set <code>min.bin</code> to ensure there are a
-sufficient number of points available to estimate a percentile. See
-<code>quantile</code> for more details of how percentiles are calculated.</p></dd>
+<code>percentile</code> is used, expressed from 0 to 100. If it isn't given, a
+warning is given and 50 (for <code>"percentile"</code>) or 75 (for <code>"cpf"</code>) is used.
+Note that the percentile value is calculated in the time and wind
+direction "bins". For this reason it can also be useful to set <code>min.bin</code> to
+ensure there are a sufficient number of points available to estimate a
+percentile. See <code>quantile</code> for more details of how percentiles are
+calculated.</p></dd>
 
     <dt><code>trans</code></dt>
 <dd><p>Should a transformation be applied to the colour scale? If the
@@ -465,6 +480,13 @@ interesting feature. <code>angle.scale</code> can take any value between <code>0
 to place the scale at a different angle, or <code>FALSE</code> to move it to the side
 of the plots.</p></dd>
 
+    <dt><code>compass.points</code></dt>
+<dd><p>In radial plots (e.g., <code><a href="https://openair-project.github.io/openair/reference/polarPlot.html" class="external-link">polarPlot()</a></code>), the number of
+compass directions to label and draw gridlines for. The default, <code>4</code>, shows
+N/E/S/W. <code>8</code> adds the intercardinal directions (NE/SE/SW/NW) and <code>16</code>
+further adds the secondary intercardinal directions (NNE/ENE/ESE/etc.). <code>0</code>
+displays no gridlines.</p></dd>
+
     <dt><code>min.bin</code></dt>
 <dd><p>The minimum number of points allowed in a wind speed/wind
 direction bin.  The default is 1. A value of two requires at least 2 valid
@@ -482,10 +504,10 @@ plot where it is clear where the original data lie. If set to <code>FALSE</code>
 missing data will be interpolated.</p></dd>
 
     <dt><code>date.pad</code></dt>
-<dd><p>For <code>type = "trend"</code> (default), <code>date.pad = TRUE</code> will
-pad-out missing data to the beginning of the first year and the end of the
-last year. The purpose is to ensure that the trend plot begins and ends at
-the beginning or end of year.</p></dd>
+<dd><p>For <code>period = "trend"</code>, <code>date.pad = TRUE</code> will pad-out
+missing data to the beginning of the first year and the end of the last
+year. The purpose is to ensure that the trend plot begins and ends at the
+beginning or end of year. The default is <code>FALSE</code>.</p></dd>
 
     <dt><code>force.positive</code></dt>
 <dd><p>The default is <code>TRUE</code>. Sometimes if smoothing data with

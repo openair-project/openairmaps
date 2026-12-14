@@ -2,6 +2,17 @@
 
 ## openairmaps (development version)
 
+- The
+  [`polarMap()`](https://openair-project.github.io/openairmaps/reference/polarMap.md)
+  family,
+  [`addPolarMarkers()`](https://openair-project.github.io/openairmaps/reference/addPolarMarkers.md)
+  and
+  [`addPolarDiffMarkers()`](https://openair-project.github.io/openairmaps/reference/addPolarMarkers.md)
+  gain `d.dpi`, which sets the resolution of the markers without
+  changing their size or the relative size of their text. The default is
+  200 dpi, so markers are now much sharper than before (previously fixed
+  at 72 dpi). Use a lower value for smaller files.
+
 - Static maps now credit their basemap provider (e.g., “© OpenStreetMap
   contributors”) in a [ggplot2](https://ggplot2.tidyverse.org) caption,
   much like

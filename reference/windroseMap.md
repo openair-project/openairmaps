@@ -33,6 +33,7 @@ windroseMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -332,9 +333,22 @@ windroseMap(
 
   *default:* `3.5` \| *scope:* dynamic & static
 
-  This will affect the resolution of the markers on the map.
+  This will affect the relative size of the text and lines in the
+  markers; larger values make these smaller compared to the rest of the
+  marker. To change the resolution of the markers, use `d.dpi`.
   Alternatively, a vector in the form `c(width, height)` can be provided
   if a non-circular marker is desired.
+
+- d.dpi:
+
+  *The resolution of the plots to be produced using `{openair}` in dots
+  per inch.*
+
+  *default:* `200` \| *scope:* dynamic & static
+
+  Higher values give sharper markers, without changing their size on the
+  map or the relative size of their text and lines, but increase the
+  file size of the map.
 
 - static:
 
@@ -406,7 +420,7 @@ windroseMap(
 
   `angle`
 
-  :   Default angle of “spokes” is 30. Other potentially useful angles
+  :   Default angle of "spokes" is 30. Other potentially useful angles
       are 45 and 10. Note that the width of the wind speed interval may
       need adjusting using `width`.
 
@@ -509,12 +523,12 @@ windroseMap(
   `statistic`
 
   :   The `statistic` to be applied to each data bin in the plot.
-      Options currently include “prop.count”, “prop.mean” and
-      “abs.count”. The default “prop.count” sizes bins according to the
-      proportion of the frequency of measurements. Similarly,
-      “prop.mean” sizes bins according to their relative contribution to
-      the mean. “abs.count” provides the absolute count of measurements
-      in each bin.
+      Options currently include `"prop.count"`, `"prop.mean"` and
+      `"abs.count"`. The default `"prop.count"` sizes bins according to
+      the proportion of the frequency of measurements. Similarly,
+      `"prop.mean"` sizes bins according to their relative contribution
+      to the mean. `"abs.count"` provides the absolute count of
+      measurements in each bin.
 
   `pollutant`
 
@@ -538,6 +552,16 @@ windroseMap(
       scale may interfere with an interesting feature. `angle.scale` can
       take any value between `0` and `360` to place the scale at a
       different angle, or `FALSE` to move it to the side of the plots.
+
+  `compass.points`
+
+  :   In radial plots (e.g.,
+      [`polarPlot()`](https://openair-project.github.io/openair/reference/polarPlot.html)),
+      the number of compass directions to label and draw gridlines for.
+      The default, `4`, shows N/E/S/W. `8` adds the intercardinal
+      directions (NE/SE/SW/NW) and `16` further adds the secondary
+      intercardinal directions (NNE/ENE/ESE/etc.). `0` displays no
+      gridlines.
 
   `border`
 
