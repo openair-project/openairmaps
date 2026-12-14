@@ -36,7 +36,7 @@ marker_theme <- function(theme) {
 #' @param after optionally, a second data frame for two-table plots (i.e.,
 #'   `polarDiff()`). `data` is then the "before" case, and provides any
 #'   popups/labels.
-#' @param latitude,longitude,split_col,d.fig inherited from parent
+#' @param latitude,longitude,split_col,d.fig,d.dpi inherited from parent
 #' @noRd
 create_polar_markers <-
   function(
@@ -49,6 +49,7 @@ create_polar_markers <-
     popup = NULL,
     label = NULL,
     d.fig,
+    d.dpi = 200,
     dropcol = "conc",
     after = NULL,
     progress = TRUE
@@ -137,8 +138,8 @@ create_polar_markers <-
 
     # draw and save one marker - markers openair can't draw (e.g., with too
     # little data) are skipped, but their errors are kept to explain an empty
-    # map. This must only use `fun`, `fun_args` and `dims` from this function,
-    # as these are all that are sent to any parallel workers.
+    # map. This must only use `fun`, `fun_args`, `dims` and `d.dpi` from this
+    # function, as these are all that are sent to any parallel workers.
     draw_marker <- function(data, url, after = NULL) {
       # errors are returned (rather than thrown) so they can be reported
       openair_obj <- tryCatch(
@@ -168,7 +169,7 @@ create_polar_markers <-
           filename = url,
           width = dims$width * 0.75,
           height = dims$height * 0.75,
-          dpi = 72,
+          dpi = d.dpi,
           bg = "transparent"
         )
         return(list(data = openair_obj$data, error = NA_character_))
@@ -183,7 +184,8 @@ create_polar_markers <-
           draw_marker,
           fun = fun,
           fun_args = fun_args,
-          dims = dims
+          dims = dims,
+          d.dpi = d.dpi
         ),
         .progress = progress
       )

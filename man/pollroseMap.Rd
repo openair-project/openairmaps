@@ -29,6 +29,7 @@ pollroseMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -274,9 +275,20 @@ inches.}
 
 \emph{default:} \code{3.5} | \emph{scope:} dynamic & static
 
-This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form \code{c(width, height)} can be provided if a non-circular
-marker is desired.}
+This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use \code{d.dpi}. Alternatively, a vector
+in the form \code{c(width, height)} can be provided if a non-circular marker is
+desired.}
+
+\item{d.dpi}{\emph{The resolution of the plots to be produced using \code{{openair}} in
+dots per inch.}
+
+\emph{default:} \code{200} | \emph{scope:} dynamic & static
+
+Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.}
 
 \item{static}{\emph{Produce a static map?}
 

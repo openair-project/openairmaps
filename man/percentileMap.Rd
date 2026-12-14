@@ -29,6 +29,7 @@ percentileMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -272,9 +273,20 @@ inches.}
 
 \emph{default:} \code{3.5} | \emph{scope:} dynamic & static
 
-This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form \code{c(width, height)} can be provided if a non-circular
-marker is desired.}
+This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use \code{d.dpi}. Alternatively, a vector
+in the form \code{c(width, height)} can be provided if a non-circular marker is
+desired.}
+
+\item{d.dpi}{\emph{The resolution of the plots to be produced using \code{{openair}} in
+dots per inch.}
+
+\emph{default:} \code{200} | \emph{scope:} dynamic & static
+
+Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.}
 
 \item{static}{\emph{Produce a static map?}
 
@@ -327,7 +339,7 @@ supplied. The CPF is defined as CPF = my/ny, where my is the number of
 samples in the wind sector y with mixing ratios greater than the \emph{overall}
 percentile concentration, and ny is the total number of samples in the same
 wind sector (see Ashbaugh et al., 1985).}
-    \item{\code{angle}}{Default angle of \dQuote{spokes} is when \code{smooth = FALSE}.}
+    \item{\code{angle}}{Default angle of "spokes" is when \code{smooth = FALSE}.}
     \item{\code{mean}}{Show the mean by wind direction as a line?}
     \item{\code{mean.lty}}{Line type for mean line.}
     \item{\code{mean.lwd}}{Line width for mean line.}
@@ -340,6 +352,11 @@ chosen, sometimes the placement of the scale may interfere with an
 interesting feature. \code{angle.scale} can take any value between \code{0} and \code{360}
 to place the scale at a different angle, or \code{FALSE} to move it to the side
 of the plots.}
+    \item{\code{compass.points}}{In radial plots (e.g., \code{\link[openair:polarPlot]{polarPlot()}}), the number of
+compass directions to label and draw gridlines for. The default, \code{4}, shows
+N/E/S/W. \code{8} adds the intercardinal directions (NE/SE/SW/NW) and \code{16}
+further adds the secondary intercardinal directions (NNE/ENE/ESE/etc.). \code{0}
+displays no gridlines.}
     \item{\code{offset}}{\code{offset} controls the size of the 'hole' in the middle and is
 expressed on a scale of \code{0} to \code{100}, where \code{0} is no hole and \code{100} is a
 hole that takes up the entire plotting area.}

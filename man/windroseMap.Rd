@@ -28,6 +28,7 @@ windroseMap(
   control.autotext = TRUE,
   d.icon = 200,
   d.fig = 3.5,
+  d.dpi = 200,
   static = FALSE,
   static.nrow = NULL,
   api_key = NULL,
@@ -252,9 +253,20 @@ inches.}
 
 \emph{default:} \code{3.5} | \emph{scope:} dynamic & static
 
-This will affect the resolution of the markers on the map. Alternatively, a
-vector in the form \code{c(width, height)} can be provided if a non-circular
-marker is desired.}
+This will affect the relative size of the text and lines in the markers;
+larger values make these smaller compared to the rest of the marker. To
+change the resolution of the markers, use \code{d.dpi}. Alternatively, a vector
+in the form \code{c(width, height)} can be provided if a non-circular marker is
+desired.}
+
+\item{d.dpi}{\emph{The resolution of the plots to be produced using \code{{openair}} in
+dots per inch.}
+
+\emph{default:} \code{200} | \emph{scope:} dynamic & static
+
+Higher values give sharper markers, without changing their size on the map
+or the relative size of their text and lines, but increase the file size of
+the map.}
 
 \item{static}{\emph{Produce a static map?}
 
@@ -300,7 +312,7 @@ direction, 0 to 360 where 0/360 are North and 180 is South. Defaults to
     \item{\code{ws2,wd2}}{The user can supply a second set of wind speed and wind
 direction values with which the first can be compared. See
 \code{\link[openair:pollutionRose]{pollutionRose()}} for more details.}
-    \item{\code{angle}}{Default angle of \dQuote{spokes} is 30. Other potentially useful
+    \item{\code{angle}}{Default angle of "spokes" is 30. Other potentially useful
 angles are 45 and 10. Note that the width of the wind speed interval may
 need adjusting using \code{width}.}
     \item{\code{calm.thresh}}{By default, conditions are considered to be calm when the
@@ -351,11 +363,11 @@ will be left exclusive and right inclusive. If \code{TRUE}, the first interval
 will be left and right inclusive. Passed to the \code{include.lowest} argument
 of \code{\link[=cut]{cut()}}.}
     \item{\code{statistic}}{The \code{statistic} to be applied to each data bin in the plot.
-Options currently include \dQuote{prop.count}, \dQuote{prop.mean} and
-\dQuote{abs.count}. The default \dQuote{prop.count} sizes bins according to
+Options currently include \code{"prop.count"}, \code{"prop.mean"} and
+\code{"abs.count"}. The default \code{"prop.count"} sizes bins according to
 the proportion of the frequency of measurements.  Similarly,
-\dQuote{prop.mean} sizes bins according to their relative contribution to
-the mean. \dQuote{abs.count} provides the absolute count of measurements in
+\code{"prop.mean"} sizes bins according to their relative contribution to
+the mean. \code{"abs.count"} provides the absolute count of measurements in
 each bin.}
     \item{\code{pollutant}}{Alternative data series to be sampled instead of wind speed.
 The \code{\link[openair:windRose]{windRose()}} default NULL is equivalent to \code{pollutant = "ws"}. Use in
@@ -369,6 +381,11 @@ chosen, sometimes the placement of the scale may interfere with an
 interesting feature. \code{angle.scale} can take any value between \code{0} and \code{360}
 to place the scale at a different angle, or \code{FALSE} to move it to the side
 of the plots.}
+    \item{\code{compass.points}}{In radial plots (e.g., \code{\link[openair:polarPlot]{polarPlot()}}), the number of
+compass directions to label and draw gridlines for. The default, \code{4}, shows
+N/E/S/W. \code{8} adds the intercardinal directions (NE/SE/SW/NW) and \code{16}
+further adds the secondary intercardinal directions (NNE/ENE/ESE/etc.). \code{0}
+displays no gridlines.}
     \item{\code{border}}{Border colour for shaded areas. Default is no border.}
     \item{\code{plot}}{When \code{openair} plots are created they are automatically printed
 to the active graphics device. \code{plot = FALSE} deactivates this behaviour.

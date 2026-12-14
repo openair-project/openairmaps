@@ -53,6 +53,16 @@ test_that("create_polar_markers() saves each marker to its own file", {
   expect_true(all(file.exists(out$url[has_plot(out)])))
 })
 
+test_that("create_polar_markers() uses `d.dpi` for the marker resolution", {
+  marker_width <- function(...) {
+    out <- fake_markers(...)
+    ncol(png::readPNG(out$url[has_plot(out)][[1]]))
+  }
+  default <- marker_width()
+  expect_equal(marker_width(d.dpi = 200), default)
+  expect_equal(marker_width(d.dpi = 400), default * 2, tolerance = 0.02)
+})
+
 test_that("markers don't need {carrier} or {mirai} without daemons", {
   # purrr::in_parallel() always requires both, so isn't used
   local_mocked_bindings(

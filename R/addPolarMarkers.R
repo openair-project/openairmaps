@@ -32,9 +32,13 @@
 #'   form `c(width, height)` can be provided if a non-circular marker is
 #'   desired.
 #' @param d.fig The diameter of the plots to be produced using `openair` in
-#'   inches. This will affect the resolution of the markers on the map.
-#'   Alternatively, a vector in the form `c(width, height)` can be provided if a
-#'   non-circular marker is desired.
+#'   inches. This will affect the relative size of the text and lines in the
+#'   markers; larger values make these smaller. Alternatively, a vector in the
+#'   form `c(width, height)` can be provided if a non-circular marker is
+#'   desired.
+#' @param d.dpi The resolution of the plots to be produced using `openair` in
+#'   dots per inch. Higher values give sharper markers, without changing their
+#'   size on the map, but increase the file size of the map.
 #' @param alpha The desired opacity of the polar markers. Can also be set via
 #'   `options` but is provided here for convenience.
 #' @param progress Show a progress bar while the markers are created?
@@ -93,6 +97,7 @@ addPolarMarkers <-
     key.position = "none",
     d.icon = 200,
     d.fig = 3.5,
+    d.dpi = 200,
     alpha = 1,
     progress = TRUE,
     data = leaflet::getMapData(map),
@@ -129,6 +134,7 @@ addPolarDiffMarkers <-
     key.position = "none",
     d.icon = 200,
     d.fig = 3.5,
+    d.dpi = 200,
     alpha = 1,
     progress = TRUE,
     ...
@@ -164,6 +170,7 @@ polar_marker_args <- c(
   "key.position",
   "d.icon",
   "d.fig",
+  "d.dpi",
   "alpha",
   "progress"
 )
@@ -218,6 +225,7 @@ add_polar_markers <- function(
       longitude = latlon$longitude,
       split_col = ".dummyvar",
       d.fig = args$d.fig,
+      d.dpi = args$d.dpi,
       popup = args$popup,
       label = args$label,
       dropcol = args$pollutant,
@@ -240,6 +248,7 @@ add_polar_markers <- function(
         "lat",
         "key.position",
         "d.fig",
+        "d.dpi",
         "progress"
       )
     )]

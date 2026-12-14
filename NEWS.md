@@ -1,5 +1,7 @@
 # openairmaps (development version)
 
+* The `polarMap()` family, `addPolarMarkers()` and `addPolarDiffMarkers()` gain `d.dpi`, which sets the resolution of the markers without changing their size or the relative size of their text. The default is 200 dpi, so markers are now much sharper than before (previously fixed at 72 dpi). Use a lower value for smaller files.
+
 * Static maps now credit their basemap provider (e.g., "© OpenStreetMap contributors") in a `{ggplot2}` caption, much like `leaflet::addProviderTiles()` does for dynamic maps. Remove it with `+ ggplot2::labs(caption = NULL)`.
 
 * Fixed the pairing of some dynamic and static basemap `provider` names. `"opencycle"` now pairs with `"Thunderforest.OpenCycleMap"` (rather than `"CyclOSM"`) and `"osmtransport"` with `"Thunderforest.Transport"` (rather than `"Thunderforest.OpenCycleMap"`), matching the tiles `{ggspatial}` actually draws. `"CyclOSM"` remains available for dynamic maps.
