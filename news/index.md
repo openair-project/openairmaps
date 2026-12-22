@@ -20,6 +20,11 @@
   does for dynamic maps. Remove it with
   `+ ggplot2::labs(caption = NULL)`.
 
+- Polar markers no longer inherit a global theme set with
+  [`ggplot2::theme_set()`](https://ggplot2.tidyverse.org/reference/get_theme.html),
+  which could give them an opaque background. Use the `theme` argument
+  to customise markers instead.
+
 - Fixed the pairing of some dynamic and static basemap `provider` names.
   `"opencycle"` now pairs with `"Thunderforest.OpenCycleMap"` (rather
   than `"CyclOSM"`) and `"osmtransport"` with
