@@ -141,6 +141,12 @@ create_polar_markers <-
     # map. This must only use `fun`, `fun_args`, `dims` and `d.dpi` from this
     # function, as these are all that are sent to any parallel workers.
     draw_marker <- function(data, url, after = NULL) {
+      # ignore any global ggplot2 theme, which openair would otherwise use in
+      # place of its own. This must cover saving as well as plotting, as ggplot2
+      # also uses the global theme when a plot is drawn.
+      old_theme <- ggplot2::theme_set(ggplot2::theme_grey())
+      on.exit(ggplot2::theme_set(old_theme), add = TRUE)
+
       # errors are returned (rather than thrown) so they can be reported
       openair_obj <- tryCatch(
         error = function(cnd) cnd,

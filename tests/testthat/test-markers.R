@@ -151,6 +151,41 @@ test_that("create_polar_markers() saves markers with transparent panels", {
   expect_equal(max_alpha(white), 1)
 })
 
+test_that("markers ignore any global ggplot2 theme", {
+  skip_if_not_installed("png")
+  draw <- function(theme) {
+    out <- quietly(create_polar_markers(
+      fun = openair::windRose,
+      fun_args = list(theme = theme),
+      data = dplyr::filter(small_polar(), .data$site == "London Bloomsbury"),
+      latitude = "lat",
+      longitude = "lon",
+      split_col = "site",
+      dropcol = "ws",
+      d.fig = 2,
+      d.dpi = 72,
+      progress = FALSE
+    ))
+    expect_true(all(has_plot(out)))
+    png::readPNG(out$url[[1]])
+  }
+  user <- ggplot2::theme(axis.text = ggplot2::element_text(colour = "red"))
+  plain <- draw("default")
+  dark <- draw("dark")
+  custom <- draw(user)
+
+  global <- ggplot2::theme_dark(base_size = 20)
+  old <- ggplot2::theme_set(global)
+  withr::defer(ggplot2::theme_set(old))
+  expect_identical(draw("default"), plain)
+  expect_identical(draw("dark"), dark)
+  expect_identical(draw(user), custom)
+
+  # the user's global theme is put back, even if a marker fails
+  fake_markers()
+  expect_identical(ggplot2::theme_get(), global)
+})
+
 test_that("marker_dims() expands sizes into width and height", {
   expect_equal(marker_dims(50), list(width = 50, height = 50))
   expect_equal(marker_dims(c(50, 60)), list(width = 50, height = 60))
