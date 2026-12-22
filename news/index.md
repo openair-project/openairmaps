@@ -25,6 +25,12 @@
   which could give them an opaque background. Use the `theme` argument
   to customise markers instead.
 
+- Static maps no longer error if a global
+  [ggplot2](https://ggplot2.tidyverse.org) theme sets a
+  `legend.position` they can’t use (e.g., `"none"` or `"inside"`), and
+  place the legend on the `"right"` instead. Use `legend = FALSE` to
+  remove the legend.
+
 - Fixed the pairing of some dynamic and static basemap `provider` names.
   `"opencycle"` now pairs with `"Thunderforest.OpenCycleMap"` (rather
   than `"CyclOSM"`) and `"osmtransport"` with
