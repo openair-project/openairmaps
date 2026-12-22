@@ -6,6 +6,8 @@
 
 * Polar markers no longer inherit a global theme set with `ggplot2::theme_set()`, which could give them an opaque background. Use the `theme` argument to customise markers instead.
 
+* Static maps no longer error if a global `{ggplot2}` theme sets a `legend.position` they can't use (e.g., `"none"` or `"inside"`), and place the legend on the `"right"` instead. Use `legend = FALSE` to remove the legend.
+
 * Fixed the pairing of some dynamic and static basemap `provider` names. `"opencycle"` now pairs with `"Thunderforest.OpenCycleMap"` (rather than `"CyclOSM"`) and `"osmtransport"` with `"Thunderforest.Transport"` (rather than `"Thunderforest.OpenCycleMap"`), matching the tiles `{ggspatial}` actually draws. `"CyclOSM"` remains available for dynamic maps.
 
 # openairmaps 0.11.0

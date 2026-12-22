@@ -63,14 +63,16 @@ is_colour <- function(x) {
 #' @noRd
 check_legendposition <- function(position, static) {
   if (static) {
-    settheme <- ggplot2::theme_get()
-    setposition <- settheme$legend.position %||% "right"
-    position <- position %||% setposition
-    rlang::arg_match(
-      position,
-      c("top", "right", "bottom", "left"),
-      multiple = FALSE
-    )
+    positions <- c("top", "right", "bottom", "left")
+    if (is.null(position)) {
+      # use the global theme's position, unless it isn't valid here (e.g.,
+      # "none" or "inside")
+      position <- ggplot2::theme_get()$legend.position
+      if (!rlang::is_string(position, positions)) {
+        position <- "right"
+      }
+    }
+    rlang::arg_match(position, positions, multiple = FALSE)
   } else {
     position <- position %||% "topright"
     rlang::arg_match(

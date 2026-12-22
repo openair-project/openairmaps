@@ -57,6 +57,15 @@ test_that("check_legendposition() validates positions", {
   )
   withr::defer(ggplot2::theme_set(old))
   expect_equal(check_legendposition(NULL, static = TRUE), "bottom")
+
+  # ...unless static maps can't use it
+  for (position in list("none", "inside", c(0.5, 0.5))) {
+    ggplot2::theme_set(
+      ggplot2::theme_grey() + ggplot2::theme(legend.position = position)
+    )
+    expect_equal(check_legendposition(NULL, static = TRUE), "right")
+  }
+  expect_error(check_legendposition("none", static = TRUE))
 })
 
 test_that("check_multipoll() warns about fixed scales for many pollutants", {
